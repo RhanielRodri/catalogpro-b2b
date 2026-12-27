@@ -31,26 +31,26 @@ function Hero({ onOpenQuote }) {
         </div>
         <div className="heroPreviewItems">
           <div className="heroPreviewItem">
-            <span className="heroPreviewIcon">📋</span>
+            <span className="heroPreviewIcon">🔩</span>
             <div className="heroPreviewMeta">
-              <strong>Resma A4 Premium 75g/m²</strong>
-              <small>Papelaria · SKU OM-001</small>
+              <strong>Parafuso Sextavado Inox A2 M8x40</strong>
+              <small>Fixação · SKU NV-FIX-001</small>
             </div>
             <span className="heroPreviewAdd" aria-hidden="true">+</span>
           </div>
           <div className="heroPreviewItem heroPreviewItem--active">
             <span className="heroPreviewIcon">🦺</span>
             <div className="heroPreviewMeta">
-              <strong>Capacete de Segurança CA-39674</strong>
-              <small>EPIs · SKU SW-101</small>
+              <strong>Luva de Segurança Nitrílica Anticorte</strong>
+              <small>Segurança do Trabalho · SKU NV-EPI-005</small>
             </div>
             <span className="heroPreviewAdd heroPreviewAdd--added" aria-hidden="true">✓</span>
           </div>
           <div className="heroPreviewItem">
-            <span className="heroPreviewIcon">🧴</span>
+            <span className="heroPreviewIcon">🛢️</span>
             <div className="heroPreviewMeta">
-              <strong>Álcool 70% Profissional 1L</strong>
-              <small>Limpeza · SKU CC-201</small>
+              <strong>Óleo Lubrificante Industrial ISO 68</strong>
+              <small>Lubrificantes · SKU NV-LUB-009</small>
             </div>
             <span className="heroPreviewAdd" aria-hidden="true">+</span>
           </div>

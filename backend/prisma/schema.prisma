@@ -45,16 +45,20 @@ model Product {
 }
 
 model QuoteRequest {
-  id          Int         @id @default(autoincrement())
-  name        String
-  company     String
-  phone       String
-  email       String
-  notes       String?
-  status      String      @default("NEW")
-  items       QuoteItem[]
-  createdAt   DateTime    @default(now())
-  updatedAt   DateTime    @updatedAt
+  id              Int         @id @default(autoincrement())
+  name            String
+  company         String
+  cnpj            String?
+  phone           String
+  email           String
+  deliveryMethod  String      @default("ENTREGA")
+  deliveryAddress String?
+  urgency         String      @default("NORMAL")
+  notes           String?
+  status          String      @default("NEW")
+  items           QuoteItem[]
+  createdAt       DateTime    @default(now())
+  updatedAt       DateTime    @updatedAt
 }
 
 model QuoteItem {

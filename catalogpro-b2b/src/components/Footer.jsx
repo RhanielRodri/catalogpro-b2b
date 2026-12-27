@@ -1,4 +1,5 @@
 import { useTranslation } from "../i18n/I18nContext";
+import brand from "../config/brand";
 
 function Footer() {
   const { t } = useTranslation();
@@ -6,9 +7,9 @@ function Footer() {
   return (
     <footer className="footer">
       <div className="footerBrand">
-        <span className="footerMark" aria-hidden="true">S</span>
+        <span className="footerMark" aria-hidden="true">{brand.mark}</span>
         <div>
-          <strong>SupraCorp</strong>
+          <strong>{brand.shortName}</strong>
           <small>{t.footer_tagline}</small>
         </div>
       </div>
@@ -19,7 +20,7 @@ function Footer() {
         <a href="#como-funciona">{t.how_title}</a>
       </nav>
 
-      <p className="footerCopy">{t.footer_copy}</p>
+      <p className="footerCopy">{t.footer_copy(brand.name)}</p>
     </footer>
   );
 }

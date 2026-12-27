@@ -1,4 +1,5 @@
 import { useTranslation } from "../i18n/I18nContext";
+import ProductIcon from "./ProductIcon";
 
 function ProductCard({ product, onViewDetails, onAddToQuote }) {
   const { t } = useTranslation();
@@ -7,10 +8,7 @@ function ProductCard({ product, onViewDetails, onAddToQuote }) {
   return (
     <article className="productCard">
       <div className="productImage" aria-hidden="true">
-        <svg className="productImageIcon" width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.25" strokeLinecap="round" strokeLinejoin="round">
-          <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/>
-          <path d="M3.27 6.96L12 12.01l8.73-5.05M12 22.08V12"/>
-        </svg>
+        <ProductIcon category={product.categoria} size={38} />
       </div>
       <div className="productContent">
         <div className="cardMeta">

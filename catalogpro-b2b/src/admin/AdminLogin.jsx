@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { loginAdmin } from "../services/api";
+import brand from "../config/brand";
 
 function AdminLogin({ onLogin }) {
   const [password, setPassword] = useState("");
@@ -24,9 +25,9 @@ function AdminLogin({ onLogin }) {
     <div className="admin-login-page">
       <div className="admin-login-card">
         <div className="admin-login-brand">
-          <span className="admin-brandMark">C</span>
+          <span className="admin-brandMark">{brand.mark}</span>
           <div>
-            <strong>CatalogPro B2B</strong>
+            <strong>{brand.shortName}</strong>
             <small>Painel comercial</small>
           </div>
         </div>

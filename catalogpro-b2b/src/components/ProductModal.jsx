@@ -1,5 +1,6 @@
 import { useEffect } from "react";
 import { useTranslation } from "../i18n/I18nContext";
+import ProductIcon from "./ProductIcon";
 
 function ProductModal({ product, onClose, onAddToQuote }) {
   const { t } = useTranslation();
@@ -37,11 +38,7 @@ function ProductModal({ product, onClose, onAddToQuote }) {
           ×
         </button>
         <div className="modalImage" aria-hidden="true">
-          <svg className="productImageIcon" width="44" height="56" viewBox="0 0 44 56" fill="none">
-            <rect x="2" y="2" width="40" height="52" rx="5" fill="#f1f5f9" stroke="#e2e8f0" strokeWidth="2"/>
-            <rect x="2" y="2" width="40" height="13" rx="5" fill="#e8edf3" stroke="#e2e8f0" strokeWidth="2"/>
-            <path d="M10 24h24M10 32h17M10 40h20" stroke="#cbd5e1" strokeWidth="2" strokeLinecap="round"/>
-          </svg>
+          <ProductIcon category={product.categoria} size={48} />
         </div>
         <div className="modalContent">
           <span className="tag">{product.categoria}</span>
@@ -60,6 +57,18 @@ function ProductModal({ product, onClose, onAddToQuote }) {
               <dt>{t.modal_unit}</dt>
               <dd>{product.unidade}</dd>
             </div>
+            {product.embalagem && (
+              <div>
+                <dt>{t.modal_packaging}</dt>
+                <dd>{product.embalagem}</dd>
+              </div>
+            )}
+            {product.quantidadeMinima && (
+              <div>
+                <dt>{t.modal_min_qty}</dt>
+                <dd>{product.quantidadeMinima}</dd>
+              </div>
+            )}
             <div>
               <dt>{t.modal_availability}</dt>
               <dd>{product.disponibilidade === "Sob consulta" ? t.product_consultation : t.product_available}</dd>

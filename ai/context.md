@@ -1,6 +1,6 @@
 ---
 project: CatalogPro B2B
-updated_at: "2026-07-20T01:38:06-03:00"
+updated_at: "2026-07-20T01:59:42-03:00"
 status: active
 product_type: demonstração de catálogo B2B com cotação e painel administrativo
 primary_action: cliente monta e envia uma cotação; equipe comercial acompanha o pedido
@@ -14,6 +14,13 @@ stack:
   - PostgreSQL
 repository: "."
 production: declarada na documentação como Vercel, Render e PostgreSQL; runtime atual não confirmado
+delivery:
+  production_branch: main
+  push_effects:
+    main: production
+    other_branches: unknown
+  evidence:
+    - push do commit documental 944379d em main disparou deployment automático de produção na Vercel
 source_of_truth: Git e código observável no repositório
 ---
 
@@ -39,6 +46,8 @@ O visitante consulta e filtra produtos, adiciona itens a uma cotação, informa 
 
 - Desenvolvimento local declarado para frontend, API e PostgreSQL.
 - Produção declarada na documentação em Vercel e Render.
+- Push em `main` tem efeito confirmado de deployment automático de produção no Vercel.
+- O efeito de push em outras branches permanece não confirmado.
 - Variáveis exigidas observadas: `VITE_API_URL`, `DATABASE_URL`, `FRONTEND_URL`, `ADMIN_SECRET`, `NODE_ENV` e `PORT`.
 - Existe arquivo `.env` local no backend; somente sua existência foi observada, sem leitura de valores.
 
@@ -50,4 +59,7 @@ O visitante consulta e filtra produtos, adiciona itens a uma cotação, informa 
 
 ## Limites de confiança
 
-Esta adoção não executou testes, build, aplicação, banco ou deploy. O status remoto do Vercel ligado ao commit técnico foi consultado, mas a saúde atual do frontend, da API, do banco, do fluxo de cotação e do painel não foi confirmada em runtime.
+Esta adoção não executou testes, build, aplicação, banco ou deploy manual. O
+push documental posterior acionou deployment automático de produção, mas a
+saúde atual do frontend, da API, do banco, do fluxo de cotação e do painel não
+foi confirmada em runtime.

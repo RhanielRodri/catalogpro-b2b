@@ -41,6 +41,8 @@ function adaptProduct(apiProduct) {
     descricaoCompleta: apiProduct.fullDescription || apiProduct.descricaoCompleta,
     imagem: apiProduct.image || apiProduct.imagem,
     unidade: apiProduct.unit || apiProduct.unidade,
+    embalagem: apiProduct.packaging || apiProduct.embalagem,
+    quantidadeMinima: apiProduct.minQuantity || apiProduct.quantidadeMinima,
     disponibilidade: apiProduct.availability || apiProduct.disponibilidade,
     especificacoes: apiProduct.specifications || apiProduct.especificacoes || []
   };

@@ -1,4 +1,5 @@
 import { useTranslation } from "../i18n/I18nContext";
+import brand from "../config/brand";
 
 function LangToggle() {
   const { locale, setLocale } = useTranslation();
@@ -34,11 +35,11 @@ function Header({ quoteCount, onOpenQuote }) {
 
   return (
     <header className="header">
-      <a className="brand" href="#topo" aria-label="SupraCorp — página inicial">
-        <span className="brandMark" aria-hidden="true">S</span>
+      <a className="brand" href="#topo" aria-label={`${brand.name} — página inicial`}>
+        <span className="brandMark" aria-hidden="true">{brand.mark}</span>
         <span>
-          <strong>SupraCorp</strong>
-          <small>CatalogPro B2B</small>
+          <strong>{brand.shortName}</strong>
+          <small>{brand.name}</small>
         </span>
       </a>
 

@@ -1,6 +1,6 @@
 ---
 project: CatalogPro B2B
-updated_at: "2026-07-20T01:38:06-03:00"
+updated_at: "2026-07-20T01:59:42-03:00"
 review_at: "2026-07-27"
 status: active
 current_phase: adoção ao padrão operacional ai/
@@ -40,13 +40,30 @@ O último commit de código observado adiciona suporte bilíngue PT/EN ao fronte
 
 ## Último resultado confirmado
 
+- O push de `944379d` em `main` acionou deployment automático de produção no
+  Vercel, com resultado técnico `success`.
+- `944379d` contém somente `ai/context.md`, `ai/scope.md` e `ai/state.md`;
+  nenhum código ou configuração da aplicação mudou.
+- O runtime funcional não foi validado após o deployment e não há necessidade
+  de rollback registrada.
 - Suporte bilíngue PT/EN presente no último commit de código.
-- Status remoto do Vercel concluído com sucesso para esse commit.
+- Status remoto do Vercel concluído com sucesso para a baseline técnica
+  `af28532`.
 
 ## Em andamento
 
 - Nenhum trabalho funcional confirmado em andamento.
-- Adoção documental ao padrão `ai/` autorizada nesta operação.
+- Checkpoint operacional local não versionado em `ai/context.md` e
+  `ai/state.md`.
+
+## Efeitos de entrega observados
+
+- `944379d`, branch `main`, ambiente de produção: deployment automático
+  concluído com resultado técnico `success`.
+- O commit é exclusivamente documental; a baseline técnica permanece
+  `af28532` e `validation_status` permanece `partial`.
+- Resultado da plataforma não comprova runtime saudável; nenhuma validação
+  funcional foi executada depois do deployment.
 
 ## Bloqueios
 
@@ -83,4 +100,8 @@ Revisar o conteúdo não rastreado em docs/ e definir sua preservação antes da
 - 2026-07-20: scripts, stack, arquitetura, autenticação e fluxos inspecionados somente em leitura.
 - 2026-07-20: status remoto do Vercel ligado à baseline consultado com resultado `success`.
 - 2026-07-20: conteúdo não rastreado inspecionado e comparado por SHA-256 com as cópias rastreadas.
-- Testes, build, lint, runtime, deploy, migration e banco não foram executados.
+- 2026-07-20: deployment automático de produção associado a `944379d`
+  confirmado com resultado técnico `success`; commit exclusivamente documental,
+  sem alteração de código ou configuração.
+- Testes, build local, lint, runtime, migration e banco não foram executados.
+  Nenhum deploy manual, rollback, redeploy ou novo push ocorreu.

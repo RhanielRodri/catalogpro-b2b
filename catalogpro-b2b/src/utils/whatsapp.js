@@ -1,4 +1,6 @@
-const WHATSAPP_NUMBER = "5527999999999";
+import brand from "../config/brand.js";
+
+const WHATSAPP_NUMBER = brand.contacts.whatsapp;
 
 export function buildWhatsAppMessage(formData, quoteItems) {
   const itemsText = quoteItems

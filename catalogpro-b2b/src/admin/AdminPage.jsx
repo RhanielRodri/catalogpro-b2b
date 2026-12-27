@@ -4,6 +4,7 @@ import AdminLogin from "./AdminLogin";
 import QuoteDetails from "./QuoteDetails";
 import QuotesTable from "./QuotesTable";
 import { checkAuth, getQuoteById, getQuotes, logoutAdmin, updateQuoteStatus } from "../services/api";
+import brand from "../config/brand";
 import "./admin.css";
 
 function AdminPage() {
@@ -121,9 +122,9 @@ function AdminPage() {
     <main className="admin-page">
       <header className="admin-header">
         <a className="admin-brand" href="/">
-          <span className="admin-brandMark">C</span>
+          <span className="admin-brandMark">{brand.mark}</span>
           <span>
-            <strong>CatalogPro B2B</strong>
+            <strong>{brand.shortName}</strong>
             <small>Painel comercial</small>
           </span>
         </a>
