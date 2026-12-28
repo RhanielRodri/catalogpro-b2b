@@ -1,21 +1,37 @@
 import { useTranslation } from "../i18n/I18nContext";
-import ProductIcon from "./ProductIcon";
+import ProductVisual from "./ProductVisual";
+import { getShortCategoryName } from "../utils/productMedia";
 
-function ProductCard({ product, onViewDetails, onAddToQuote }) {
+function ProductCard({ product, selectedQuantity = 0, onViewDetails, onAddToQuote }) {
   const { t } = useTranslation();
   const isUnderConsultation = product.disponibilidade === "Sob consulta";
+  const isSelected = selectedQuantity > 0;
 
   return (
-    <article className="productCard">
-      <div className="productImage" aria-hidden="true">
-        <ProductIcon category={product.categoria} size={38} />
-      </div>
-      <div className="productContent">
-        <div className="cardMeta">
-          <span>{product.categoria}</span>
-          <span className={isUnderConsultation ? "metaConsulta" : "metaDisp"}>
+    <article className={`productCard ${isSelected ? "productCard--selected" : ""}`}>
+      <button
+        className="productMediaButton"
+        type="button"
+        onClick={() => onViewDetails(product)}
+        aria-label={`Ver ficha técnica de ${product.nome}`}
+      >
+        <div className="productImage">
+          <ProductVisual product={product} variant="card" />
+          <span className={`mediaAvailability ${isUnderConsultation ? "metaConsulta" : "metaDisp"}`}>
             {isUnderConsultation ? t.product_consultation : t.product_available}
           </span>
+          {isSelected && (
+            <span className="mediaSelectedBadge">
+              Na cotação · {selectedQuantity}×
+            </span>
+          )}
+        </div>
+      </button>
+
+      <div className="productContent">
+        <div className="cardMeta">
+          <span className="cardCategoryPill">{getShortCategoryName(product.categoria)}</span>
+          <span className="skuValue">{product.sku}</span>
         </div>
         <h3>{product.nome}</h3>
         <p>{product.descricaoCurta}</p>
@@ -29,23 +45,24 @@ function ProductCard({ product, onViewDetails, onAddToQuote }) {
             <dd>{product.embalagem || product.unidade}</dd>
           </div>
           {product.quantidadeMinima && (
-            <div>
+            <div className="productFactFull">
               <dt>{t.modal_min_qty}</dt>
               <dd>{product.quantidadeMinima}</dd>
             </div>
           )}
-          <div>
-            <dt>{t.product_sku}</dt>
-            <dd className="skuValue">{product.sku}</dd>
-          </div>
         </dl>
       </div>
+
       <div className="cardActions">
         <button className="secondaryButton compact" type="button" onClick={() => onViewDetails(product)}>
           {t.product_details}
         </button>
-        <button className="primaryButton compact" type="button" onClick={() => onAddToQuote(product)}>
-          {t.product_add_quote}
+        <button
+          className={`primaryButton compact ${isSelected ? "primaryButton--selected" : ""}`}
+          type="button"
+          onClick={() => onAddToQuote(product, 1)}
+        >
+          {isSelected ? t.product_add_more : t.product_add_quote}
         </button>
       </div>
     </article>

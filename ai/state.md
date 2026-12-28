@@ -1,107 +1,37 @@
 ---
 project: CatalogPro B2B
-updated_at: "2026-07-20T01:59:42-03:00"
-review_at: "2026-07-27"
+updated_at: "2026-12-28T15:05:00-03:00"
+review_at: "2027-01-04"
 status: active
-current_phase: adoção ao padrão operacional ai/
+current_phase: case Novera finalizado localmente, pronto para revisão e deploy
 technical_baseline:
-  commit: af285320045129ef1deafee214488554b661d64e
-  validation_status: partial
-  validated_at: "2026-06-25T23:59:35Z"
+  commit: 57f88f686a1cb08dd257e0a681726190e530abb7
+  validation_status: local_build_and_qa_verified_pending_deploy
+  validated_at: "2026-12-28T18:01:33Z"
   validated:
-    - status remoto de deploy do frontend no Vercel concluído com sucesso para o commit
+    - build de produção local do frontend (`npm run build` em `catalogpro-b2b/`, 43 módulos, 24 WebPs copiados para `dist/products/`)
+    - API e banco de produção no Render verificados ao vivo (`GET /api/health` -> `ok`, `GET /api/products` -> 24 SKUs Novera ativos)
+    - QA automatizado em Playwright headless no preview local (`http://127.0.0.1:4173`): 24/24 fotos carregadas sem 404 local, zero pageerrors, Hero interativo, filtro rápido por categoria, modal com seletor de quantidade, persistência de cotação em `localStorage`, modo simulação de WhatsApp, login `/admin` e mobile 390×844 sem overflow horizontal
   not_validated:
-    - build local
-    - testes automatizados
-    - runtime atual do frontend
-    - runtime atual da API e do banco
-    - fluxo público de cotação
-    - autenticação e operações do painel administrativo
-    - integração ponta a ponta
-  evidence:
-    - status remoto do commit consultado em 2026-07-20 com contexto Vercel e resultado success
-source: descoberta somente leitura do repositório, Git remoto e registro técnico declarado
+    - deploy em produção na Vercel das alterações locais desta rodada (aguardando autorização de commit e push)
+    - fluxo ponta a ponta em produção pós-deploy (criação de cotação em `catalogpro-b2b.vercel.app` -> conferência real no `/admin` com API Render)
+source: inspeção de código, build local, Playwright headless e sondagem real da API Render
 source_of_truth: Git e código observável no repositório
 ---
 
 # Estado do projeto
 
-## Baseline técnica
+## Resumo da entrega atual (não commitada — aguardando confirmação)
 
-O último commit de código observado adiciona suporte bilíngue PT/EN ao frontend. A baseline é parcial: existe evidência remota de sucesso do Vercel ligada ao commit, mas não houve execução de testes, build ou smoke nesta adoção e não há evidência atual para declarar o sistema integralmente validado.
+- **Identidade visual de catálogo real (24/24 SKUs):** geradas e otimizadas em WebP (`720×540`, `350.1 KB` no total) todas as 24 fotos de estúdio industriais em `catalogpro-b2b/public/products/nv-*.webp`, mapeadas em `src/utils/productMedia.js` com componente unificado `src/components/ProductVisual.jsx` e fallback técnico para novos itens cadastrados via admin.
+- **Hero interativo e confiança B2B:** prévia do Hero agora usa miniaturas reais e adiciona itens direto na cotação; removidos todos os emojis soltos; adicionados filtros rápidos por categoria com contador, seção institucional `#condicoes` e rodapé estruturado com acesso direto ao `/admin`.
+- **UX de cotação e modo simulação:** persistência da lista em `localStorage` com reconciliação por SKU ao sincronizar com a API, estado selecionado nos cards, seletor de quantidade no modal, validação de e-mail e modo simulação explícito para WhatsApp (sem número fictício quebrado) tanto no catálogo quanto na resposta do `/admin`.
+- **Painel `/admin`:** suporte a miniatura e URL de imagem opcional no CRUD de produtos, prévia de resposta WhatsApp em modo simulação, link de retorno ao catálogo no login e correções de contraste/responsividade em `admin.css`.
+- **Hardening de segurança (base pronta para clientes):** tabela `AdminSession` (migration idempotente) com token aleatório + hash SHA-256 e revogação real no logout, verificação timing-safe + suporte a `ADMIN_PASSWORD_HASH` (`scrypt`), `trust proxy` + rate limit no login (5 falhas / 15 min) e API geral, proxy `/api/*` no `vercel.json` com cookie `SameSite=Lax` + validação CSRF (`Origin` + `X-Requested-With`), headers HTTP de segurança no backend e na Vercel, validação estrita de URL em `image`, trava de produção em `seed.js`, `AdminLogin` condicionado a `brand.demoMode`, versões fixadas e `npm audit` zerado (`0 vulnerabilities` no backend e frontend).
+- **Documentação e vitrine:** novos prints limpos da Novera em `docs/screenshots/` e `README.md` atualizado.
 
-## Snapshot Git
+## Validações observadas
 
-- `observed_at`: `2026-07-20T01:38:06-03:00`
-- branch observada: `main`
-- `head_at_observation`: `af285320045129ef1deafee214488554b661d64e`
-- sincronização observada: `HEAD`, upstream e `origin/main` remoto no mesmo commit; divergência `0/0`
-- classificação da working tree: arquivos não rastreados em `catalogpro-b2b/docs/`; staging vazio; nenhum código ou configuração modificado
-
-## Último resultado confirmado
-
-- O push de `944379d` em `main` acionou deployment automático de produção no
-  Vercel, com resultado técnico `success`.
-- `944379d` contém somente `ai/context.md`, `ai/scope.md` e `ai/state.md`;
-  nenhum código ou configuração da aplicação mudou.
-- O runtime funcional não foi validado após o deployment e não há necessidade
-  de rollback registrada.
-- Suporte bilíngue PT/EN presente no último commit de código.
-- Status remoto do Vercel concluído com sucesso para a baseline técnica
-  `af28532`.
-
-## Em andamento
-
-- Nenhum trabalho funcional confirmado em andamento.
-- Checkpoint operacional local não versionado em `ai/context.md` e
-  `ai/state.md`.
-
-## Efeitos de entrega observados
-
-- `944379d`, branch `main`, ambiente de produção: deployment automático
-  concluído com resultado técnico `success`.
-- O commit é exclusivamente documental; a baseline técnica permanece
-  `af28532` e `validation_status` permanece `partial`.
-- Resultado da plataforma não comprova runtime saudável; nenhuma validação
-  funcional foi executada depois do deployment.
-
-## Bloqueios
-
-- A saúde atual de produção não está confirmada.
-- O fluxo completo de frontend, API, banco, cotação e painel permanece sem validação atual.
-- `catalogpro-b2b/docs/` não está rastreado e pode ser perdido por operações locais que removam arquivos não versionados.
-
-## Conteúdo não rastreado
-
-- `catalogpro-b2b/docs/screenshots/`: coleção de artefatos gerados.
-- `admin-dashboard.png`, `admin-login.png`, `admin-mobile.png`, `catalogo-desktop.png`, `catalogo-mobile.png`, `drawer-cotacao.png`, `home-desktop.png`, `home-mobile.png` e `produto-modal.png`: artefatos gerados; cada arquivo é idêntico à cópia já versionada em `docs/screenshots/`.
-- `catalogpro-b2b/docs/screenshots/redesign/`: rascunho estrutural vazio, sem conteúdo verificável.
-- Não foram encontrados nesse diretório itens classificáveis como documentação operacional, documentação histórica ou intenção não confirmada.
-- O risco de perda das nove imagens atuais é reduzido pelas cópias idênticas já rastreadas, mas o diretório não rastreado continua sem proteção do Git e não deve ser limpo automaticamente.
-
-## Riscos
-
-- A documentação declara produção ativa, mas isso não substitui validação atual de runtime.
-- O backend usa serviço gratuito declarado, sujeito a inicialização a frio, sem verificação nesta adoção.
-- Alterações futuras dentro do diretório não rastreado podem se perder antes de uma decisão explícita de preservação.
-
-## Próxima ação
-
-Revisar o conteúdo não rastreado em docs/ e definir sua preservação antes da próxima alteração funcional.
-
-## Divergências
-
-- README e registro global declaram frontend, API e banco em produção; o observável desta adoção confirma apenas configuração de deploy e um status Vercel bem-sucedido ligado ao commit técnico.
-- A saúde atual do frontend, API, banco, cotação e painel permanece não confirmada.
-
-## Validações recentes
-
-- 2026-07-20: resolução do checkout, identidade do origin, branch, HEAD, upstream, remoto real e divergência conferidos.
-- 2026-07-20: scripts, stack, arquitetura, autenticação e fluxos inspecionados somente em leitura.
-- 2026-07-20: status remoto do Vercel ligado à baseline consultado com resultado `success`.
-- 2026-07-20: conteúdo não rastreado inspecionado e comparado por SHA-256 com as cópias rastreadas.
-- 2026-07-20: deployment automático de produção associado a `944379d`
-  confirmado com resultado técnico `success`; commit exclusivamente documental,
-  sem alteração de código ou configuração.
-- Testes, build local, lint, runtime, migration e banco não foram executados.
-  Nenhum deploy manual, rollback, redeploy ou novo push ocorreu.
+- **Local (`http://127.0.0.1:4173`, `dist/`):** build Vite (`213ms`), 24/24 imagens carregadas (`naturalWidth > 0`, 0 erros 404 locais), 0 `pageerror`, fluxo interativo completo validado e mobile `390×844` com `scrollWidth === 390`.
+- **Produção Render (`https://catalogpro-b2b-api.onrender.com/api`):** `/api/health` respondeu `{"status":"ok","service":"CatalogPro B2B API","database":"ok"}` após cold start (~15s) e `/api/products` retornou os 24 SKUs Novera migrados.
+- **Pendente após autorização:** `git commit` + `git push origin main` (que dispara deploy automático na Vercel) e smoke test real em `https://catalogpro-b2b.vercel.app/` + `/admin`.

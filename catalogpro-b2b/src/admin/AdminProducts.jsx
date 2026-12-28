@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import ProductVisual from "../components/ProductVisual";
 
 const emptyProductForm = {
   name: "",
@@ -9,11 +10,18 @@ const emptyProductForm = {
   packaging: "",
   minQuantity: "",
   availability: "Disponível para cotação",
+  image: "",
   shortDescription: "",
   fullDescription: "",
   specificationsText: "",
   active: true
 };
+
+function isEditableImageUrl(value) {
+  if (typeof value !== "string") return false;
+  const trimmed = value.trim();
+  return trimmed.startsWith("http://") || trimmed.startsWith("https://") || trimmed.startsWith("/");
+}
 
 function toFormState(product) {
   return {
@@ -25,6 +33,7 @@ function toFormState(product) {
     packaging: product.packaging || "",
     minQuantity: product.minQuantity || "",
     availability: product.availability || "Disponível para cotação",
+    image: isEditableImageUrl(product.image) ? product.image : "",
     shortDescription: product.shortDescription || "",
     fullDescription: product.fullDescription || "",
     specificationsText: Array.isArray(product.specifications)
@@ -136,6 +145,10 @@ function AdminProducts({
       active: formState.active
     };
 
+    if (formState.image.trim()) {
+      payload.image = formState.image.trim();
+    }
+
     try {
       if (editingId) {
         await onUpdateProduct(editingId, payload);
@@ -241,10 +254,17 @@ function AdminProducts({
                     className={editingId === product.id ? "is-selected" : ""}
                   >
                     <td data-label="Produto">
-                      <strong className="admin-rowCompany">{product.name}</strong>
-                      <span className="admin-itemMeta">
-                        <span className="skuValue">{product.sku}</span> · {product.availability}
-                      </span>
+                      <div className="admin-productLead">
+                        <span className="admin-productThumb">
+                          <ProductVisual product={product} variant="thumb" />
+                        </span>
+                        <div>
+                          <strong className="admin-rowCompany">{product.name}</strong>
+                          <span className="admin-itemMeta">
+                            <span className="skuValue">{product.sku}</span> · {product.availability}
+                          </span>
+                        </div>
+                      </div>
                     </td>
                     <td data-label="Categoria / Marca">
                       <span>{product.category?.name}</span>
@@ -367,13 +387,24 @@ function AdminProducts({
             </label>
           </div>
 
-          <label>
-            Disponibilidade
-            <select name="availability" value={formState.availability} onChange={handleChange}>
-              <option value="Disponível para cotação">Disponível para cotação</option>
-              <option value="Sob consulta">Sob consulta</option>
-            </select>
-          </label>
+          <div className="admin-formRow">
+            <label>
+              Disponibilidade
+              <select name="availability" value={formState.availability} onChange={handleChange}>
+                <option value="Disponível para cotação">Disponível para cotação</option>
+                <option value="Sob consulta">Sob consulta</option>
+              </select>
+            </label>
+            <label>
+              URL da imagem (opcional)
+              <input
+                name="image"
+                value={formState.image}
+                onChange={handleChange}
+                placeholder="https://... ou /products/..."
+              />
+            </label>
+          </div>
 
           <label>
             Descrição curta *

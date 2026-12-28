@@ -14,9 +14,9 @@
   "dependencies": {
     "@prisma/client": "^5.22.0",
     "cookie-parser": "^1.4.7",
-    "cors": "latest",
-    "dotenv": "latest",
-    "express": "latest",
+    "cors": "^2.8.6",
+    "dotenv": "^17.4.2",
+    "express": "^5.2.1",
     "prisma": "^5.22.0"
   },
   "prisma": {

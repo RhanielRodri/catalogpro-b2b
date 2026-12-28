@@ -1,4 +1,5 @@
 import { useTranslation } from "../i18n/I18nContext";
+import ProductVisual from "./ProductVisual";
 import QuoteForm from "./QuoteForm";
 
 function QuoteDrawer({
@@ -10,6 +11,7 @@ function QuoteDrawer({
   onDecrease,
   onSetQuantity,
   onRemove,
+  onClearQuote,
   onSubmitQuote,
   isSubmittingQuote,
   quoteSuccessMessage,
@@ -40,11 +42,16 @@ function QuoteDrawer({
           ) : (
             quoteItems.map((item) => (
               <article className="quoteItem" key={item.id}>
-                <div className="quoteItemInfo">
-                  <strong>{item.nome}</strong>
-                  <span>
-                    {item.embalagem || item.unidade} · <span className="skuValue">{item.sku}</span>
+                <div className="quoteItemLead">
+                  <span className="quoteItemThumb">
+                    <ProductVisual product={item} variant="thumb" />
                   </span>
+                  <div className="quoteItemInfo">
+                    <strong>{item.nome}</strong>
+                    <span>
+                      {item.embalagem || item.unidade} · <span className="skuValue">{item.sku}</span>
+                    </span>
+                  </div>
                 </div>
                 <div className="quoteItemActions">
                   <div className="quantityControls">
@@ -82,6 +89,9 @@ function QuoteDrawer({
         {quoteItems.length > 0 && (
           <div className="quoteSummary">
             <span>{t.quote_summary(quoteItems.length, totalItems)}</span>
+            <button className="quoteClearButton" type="button" onClick={onClearQuote}>
+              {t.quote_clear_all}
+            </button>
           </div>
         )}
 

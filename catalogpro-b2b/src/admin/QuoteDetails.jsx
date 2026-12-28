@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { buildAdminReplyWhatsAppUrl } from "../utils/whatsapp";
+import brand from "../config/brand";
+import { buildAdminReplyMessage, buildAdminReplyWhatsAppUrl } from "../utils/whatsapp";
 
 const statusOptions = [
   { value: "NEW", label: "Nova" },
@@ -30,11 +31,15 @@ function QuoteDetails({
   onUpdateStatus
 }) {
   const [selectedStatus, setSelectedStatus] = useState(quote?.status || "NEW");
-  const [copied, setCopied] = useState(false);
+  const [copiedSummary, setCopiedSummary] = useState(false);
+  const [copiedReply, setCopiedReply] = useState(false);
+  const [showReplyPreview, setShowReplyPreview] = useState(false);
 
   useEffect(() => {
     setSelectedStatus(quote?.status || "NEW");
-    setCopied(false);
+    setCopiedSummary(false);
+    setCopiedReply(false);
+    setShowReplyPreview(false);
   }, [quote]);
 
   if (!quote) {
@@ -47,6 +52,7 @@ function QuoteDetails({
   }
 
   const replyWhatsAppUrl = buildAdminReplyWhatsAppUrl(quote);
+  const replyMessage = buildAdminReplyMessage(quote);
   const totalUnits = (quote.items || []).reduce((sum, item) => sum + Number(item.quantity || 0), 0);
 
   async function handleCopyQuote() {
@@ -63,10 +69,20 @@ function QuoteDetails({
 
     try {
       await navigator.clipboard.writeText(lines.join("\n"));
-      setCopied(true);
-      window.setTimeout(() => setCopied(false), 2400);
+      setCopiedSummary(true);
+      window.setTimeout(() => setCopiedSummary(false), 2400);
     } catch {
-      setCopied(false);
+      setCopiedSummary(false);
+    }
+  }
+
+  async function handleCopyReply() {
+    try {
+      await navigator.clipboard.writeText(replyMessage);
+      setCopiedReply(true);
+      window.setTimeout(() => setCopiedReply(false), 2400);
+    } catch {
+      setCopiedReply(false);
     }
   }
 
@@ -126,20 +142,46 @@ function QuoteDetails({
         </div>
       )}
 
-      <div className="admin-whatsappActions">
-        {replyWhatsAppUrl && (
-          <a
-            className="admin-primaryButton"
-            href={replyWhatsAppUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Responder no WhatsApp
-          </a>
+      <div className="admin-whatsappBlock">
+        <div className="admin-whatsappActions">
+          {replyWhatsAppUrl ? (
+            <a
+              className="admin-primaryButton"
+              href={replyWhatsAppUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              Responder no WhatsApp
+            </a>
+          ) : (
+            <button
+              className="admin-primaryButton"
+              type="button"
+              onClick={() => setShowReplyPreview((current) => !current)}
+            >
+              {showReplyPreview ? "Ocultar resposta WhatsApp" : "Prévia resposta WhatsApp (simulação)"}
+            </button>
+          )}
+          <button className="admin-secondaryButton" type="button" onClick={handleCopyQuote}>
+            {copiedSummary ? "Resumo copiado ✓" : "Copiar resumo"}
+          </button>
+        </div>
+
+        {showReplyPreview && (
+          <div className="admin-replyPreview">
+            <div className="admin-replyPreviewHeader">
+              <span>Mensagem pronta para o cliente</span>
+              {brand.demoMode && <span className="admin-demoPill">Modo simulação</span>}
+            </div>
+            <pre>{replyMessage}</pre>
+            <div className="admin-replyPreviewFooter">
+              <button className="admin-secondaryButton" type="button" onClick={handleCopyReply}>
+                {copiedReply ? "Resposta copiada ✓" : "Copiar mensagem"}
+              </button>
+              <small>Na implantação real, o botão abre o WhatsApp diretamente no número do cliente.</small>
+            </div>
+          </div>
         )}
-        <button className="admin-secondaryButton" type="button" onClick={handleCopyQuote}>
-          {copied ? "Resumo copiado" : "Copiar resumo"}
-        </button>
       </div>
 
       <section className="admin-items">

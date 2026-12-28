@@ -7,13 +7,16 @@ import ProductModal from "./components/ProductModal";
 import Filters from "./components/Filters";
 import QuoteDrawer from "./components/QuoteDrawer";
 import EmptyState from "./components/EmptyState";
+import CommercialConditions from "./components/CommercialConditions";
 import Footer from "./components/Footer";
-import { products } from "./data/products";
+import { products as fallbackProducts } from "./data/products";
 import { createQuote, getProducts } from "./services/api";
 import { useTranslation } from "./i18n/I18nContext";
+import { getShortCategoryName, hasStudioPhoto } from "./utils/productMedia";
 
-const CACHE_KEY = "novera_catalog_v2";
+const CACHE_KEY = "novera_catalog_v3";
 const CACHE_TTL = 5 * 60 * 1000;
+const QUOTE_STORAGE_KEY = "novera_quote_items_v1";
 
 function readCache() {
   try {
@@ -21,12 +24,32 @@ function readCache() {
     if (!raw) return null;
     const { data, ts } = JSON.parse(raw);
     return Date.now() - ts < CACHE_TTL ? data : null;
-  } catch { return null; }
+  } catch {
+    return null;
+  }
 }
 
 function writeCache(data) {
   try {
     sessionStorage.setItem(CACHE_KEY, JSON.stringify({ data, ts: Date.now() }));
+  } catch {}
+}
+
+function readStoredQuoteItems() {
+  try {
+    const raw = localStorage.getItem(QUOTE_STORAGE_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return [];
+    return parsed.filter((item) => item && item.id && Number(item.quantity) >= 1);
+  } catch {
+    return [];
+  }
+}
+
+function writeStoredQuoteItems(items) {
+  try {
+    localStorage.setItem(QUOTE_STORAGE_KEY, JSON.stringify(items));
   } catch {}
 }
 
@@ -48,23 +71,55 @@ function adaptProduct(apiProduct) {
   };
 }
 
+function reconcileQuoteItems(items, catalog) {
+  const bySku = new Map(catalog.map((product) => [product.sku, product]));
+  return items
+    .map((item) => {
+      const match = bySku.get(item.sku);
+      return match ? { ...match, quantity: item.quantity } : null;
+    })
+    .filter(Boolean);
+}
+
+function sortProductsForShowcase(list) {
+  return [...list].sort((a, b) => {
+    const photoDiff = Number(hasStudioPhoto(b)) - Number(hasStudioPhoto(a));
+    if (photoDiff !== 0) return photoDiff;
+    return String(a.nome || "").localeCompare(String(b.nome || ""), "pt-BR");
+  });
+}
+
 function PublicCatalogApp() {
   const { t } = useTranslation();
+  const initialCached = useMemo(() => readCache(), []);
+  const initialProducts = useMemo(
+    () => sortProductsForShowcase(initialCached?.products || fallbackProducts),
+    [initialCached]
+  );
+
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedCategory, setSelectedCategory] = useState("");
   const [selectedBrand, setSelectedBrand] = useState("");
   const [selectedProduct, setSelectedProduct] = useState(null);
-  const [quoteItems, setQuoteItems] = useState([]);
+  const [quoteItems, setQuoteItems] = useState(() => readStoredQuoteItems());
   const [isQuoteOpen, setIsQuoteOpen] = useState(false);
-  const [catalogProducts, setCatalogProducts] = useState(products);
-  const [categories, setCategories] = useState([]);
-  const [brands, setBrands] = useState([]);
-  const [isLoadingProducts, setIsLoadingProducts] = useState(true);
+  const [catalogProducts, setCatalogProducts] = useState(initialProducts);
+  const [categories, setCategories] = useState(
+    () => initialCached?.categories || [...new Set(fallbackProducts.map((p) => p.categoria))].sort()
+  );
+  const [brands, setBrands] = useState(
+    () => initialCached?.brands || [...new Set(fallbackProducts.map((p) => p.marca))].sort()
+  );
+  const [isSyncingApi, setIsSyncingApi] = useState(!initialCached);
   const [productsError, setProductsError] = useState("");
   const [isSubmittingQuote, setIsSubmittingQuote] = useState(false);
   const [quoteSuccessMessage, setQuoteSuccessMessage] = useState("");
   const [quoteErrorMessage, setQuoteErrorMessage] = useState("");
   const [quoteFeedbackMessage, setQuoteFeedbackMessage] = useState("");
+
+  useEffect(() => {
+    writeStoredQuoteItems(quoteItems);
+  }, [quoteItems]);
 
   useEffect(() => {
     if (!quoteFeedbackMessage) {
@@ -80,43 +135,50 @@ function PublicCatalogApp() {
 
   async function loadCatalog(silent = false) {
     if (!silent) {
-      setIsLoadingProducts(true);
+      setIsSyncingApi(true);
       setProductsError("");
     }
     try {
       const apiProducts = await getProducts();
-      const adapted = apiProducts.map(adaptProduct);
+      const adapted = sortProductsForShowcase(apiProducts.map(adaptProduct));
       const cats = [...new Set(adapted.map((p) => p.categoria).filter(Boolean))].sort();
       const brs = [...new Set(adapted.map((p) => p.marca).filter(Boolean))].sort();
       setCatalogProducts(adapted);
+      setQuoteItems((current) => reconcileQuoteItems(current, adapted));
       setCategories(cats);
       setBrands(brs);
       writeCache({ products: adapted, categories: cats, brands: brs });
-      if (!silent) setProductsError("");
+      setProductsError("");
     } catch {
       if (!silent) {
-        setCatalogProducts(products);
-        setCategories([...new Set(products.map((p) => p.categoria))].sort());
-        setBrands([...new Set(products.map((p) => p.marca))].sort());
         setProductsError(t.products_error);
       }
     } finally {
-      if (!silent) setIsLoadingProducts(false);
+      if (!silent) setIsSyncingApi(false);
     }
   }
 
   useEffect(() => {
-    const cached = readCache();
-    if (cached) {
-      setCatalogProducts(cached.products);
-      setCategories(cached.categories);
-      setBrands(cached.brands);
-      setIsLoadingProducts(false);
+    if (initialCached) {
       loadCatalog(true);
     } else {
       loadCatalog(false);
     }
   }, []);
+
+  const categoryCounts = useMemo(() => {
+    const counts = new Map();
+    catalogProducts.forEach((product) => {
+      counts.set(product.categoria, (counts.get(product.categoria) || 0) + 1);
+    });
+    return counts;
+  }, [catalogProducts]);
+
+  const quoteQuantityById = useMemo(() => {
+    const map = new Map();
+    quoteItems.forEach((item) => map.set(item.id, item.quantity));
+    return map;
+  }, [quoteItems]);
 
   const filteredProducts = useMemo(() => {
     const normalizedSearch = searchTerm.trim().toLowerCase();
@@ -126,7 +188,8 @@ function PublicCatalogApp() {
         product.nome,
         product.categoria,
         product.marca,
-        product.sku
+        product.sku,
+        product.descricaoCurta
       ].some((value) => String(value || "").toLowerCase().includes(normalizedSearch));
       const matchesCategory = selectedCategory ? product.categoria === selectedCategory : true;
       const matchesBrand = selectedBrand ? product.marca === selectedBrand : true;
@@ -140,7 +203,8 @@ function PublicCatalogApp() {
     [quoteItems]
   );
 
-  function addToQuote(product) {
+  function addToQuote(product, quantityToAdd = 1) {
+    const safeDelta = Math.max(1, Math.min(9999, Number(quantityToAdd) || 1));
     setQuoteSuccessMessage("");
     setQuoteErrorMessage("");
     setQuoteItems((current) => {
@@ -149,12 +213,14 @@ function PublicCatalogApp() {
       if (existingItem) {
         setQuoteFeedbackMessage(t.feedback_updated);
         return current.map((item) =>
-          item.id === product.id ? { ...item, quantity: item.quantity + 1 } : item
+          item.id === product.id
+            ? { ...item, quantity: Math.min(9999, item.quantity + safeDelta) }
+            : item
         );
       }
 
       setQuoteFeedbackMessage(t.feedback_added);
-      return [...current, { ...product, quantity: 1 }];
+      return [...current, { ...product, quantity: safeDelta }];
     });
   }
 
@@ -188,6 +254,10 @@ function PublicCatalogApp() {
     setQuoteItems((current) => current.filter((item) => item.id !== productId));
   }
 
+  function clearQuote() {
+    setQuoteItems([]);
+  }
+
   async function submitQuote(formData) {
     setIsSubmittingQuote(true);
     setQuoteSuccessMessage("");
@@ -215,7 +285,9 @@ function PublicCatalogApp() {
       setQuoteItems([]);
       return { ok: true, quote: savedQuote };
     } catch (error) {
-      setQuoteErrorMessage(error.message || t.products_error);
+      setQuoteErrorMessage(
+        error.message || "Servidor temporariamente indisponível para gravar no banco."
+      );
       return { ok: false, error };
     } finally {
       setIsSubmittingQuote(false);
@@ -237,25 +309,48 @@ function PublicCatalogApp() {
     <>
       <Header quoteCount={totalItems} onOpenQuote={openQuoteDrawer} />
       <main>
-        <Hero onOpenQuote={openQuoteDrawer} />
+        <Hero
+          catalogProducts={catalogProducts}
+          categoriesCount={categories.length}
+          quoteItems={quoteItems}
+          onAddToQuote={addToQuote}
+          onOpenQuote={openQuoteDrawer}
+        />
 
         <section className="benefits" id="beneficios">
           <div>
-            <span className="benefitIcon" aria-hidden="true">🔄</span>
+            <span className="benefitIcon" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
+                <path d="M3 3v5h5" />
+                <path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16" />
+                <path d="M16 16h5v5" />
+              </svg>
+            </span>
             <div>
               <strong>{t.benefit1_title}</strong>
               <p>{t.benefit1_desc}</p>
             </div>
           </div>
           <div>
-            <span className="benefitIcon" aria-hidden="true">🔒</span>
+            <span className="benefitIcon" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">
+                <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
+                <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+              </svg>
+            </span>
             <div>
               <strong>{t.benefit2_title}</strong>
               <p>{t.benefit2_desc}</p>
             </div>
           </div>
           <div>
-            <span className="benefitIcon" aria-hidden="true">🗂️</span>
+            <span className="benefitIcon" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z" />
+                <path d="M3.27 6.96L12 12.01l8.73-5.05M12 22.08V12" />
+              </svg>
+            </span>
             <div>
               <strong>{t.benefit3_title}</strong>
               <p>{t.benefit3_desc}</p>
@@ -272,8 +367,8 @@ function PublicCatalogApp() {
             <li className="step">
               <span className="stepIcon" aria-hidden="true">
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">
-                  <circle cx="11" cy="11" r="7"/>
-                  <path d="M16.5 16.5l4 4"/>
+                  <circle cx="11" cy="11" r="7" />
+                  <path d="M16.5 16.5l4 4" />
                 </svg>
               </span>
               <strong>{t.step1_title}</strong>
@@ -282,8 +377,8 @@ function PublicCatalogApp() {
             <li className="step">
               <span className="stepIcon" aria-hidden="true">
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">
-                  <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/>
-                  <path d="M3.27 6.96L12 12.01l8.73-5.05M12 22.08V12"/>
+                  <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z" />
+                  <path d="M3.27 6.96L12 12.01l8.73-5.05M12 22.08V12" />
                 </svg>
               </span>
               <strong>{t.step2_title}</strong>
@@ -292,9 +387,9 @@ function PublicCatalogApp() {
             <li className="step">
               <span className="stepIcon" aria-hidden="true">
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">
-                  <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/>
-                  <rect x="8" y="2" width="8" height="4" rx="1"/>
-                  <path d="M9 12h6M9 16h4"/>
+                  <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2" />
+                  <rect x="8" y="2" width="8" height="4" rx="1" />
+                  <path d="M9 12h6M9 16h4" />
                 </svg>
               </span>
               <strong>{t.step3_title}</strong>
@@ -303,8 +398,8 @@ function PublicCatalogApp() {
             <li className="step">
               <span className="stepIcon" aria-hidden="true">
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">
-                  <line x1="22" y1="2" x2="11" y2="13"/>
-                  <polygon points="22 2 15 22 11 13 2 9 22 2"/>
+                  <line x1="22" y1="2" x2="11" y2="13" />
+                  <polygon points="22 2 15 22 11 13 2 9 22 2" />
                 </svg>
               </span>
               <strong>{t.step4_title}</strong>
@@ -316,11 +411,18 @@ function PublicCatalogApp() {
         <section className="catalog" id="catalogo">
           <div className="sectionHeader">
             <div>
-              <span className="eyebrow">{t.catalog_eyebrow}</span>
+              <span className="eyebrow eyebrow--light">{t.catalog_eyebrow}</span>
               <h2>{t.catalog_title}</h2>
             </div>
-            <p>{isLoadingProducts ? t.catalog_loading : t.catalog_found(filteredProducts.length)}</p>
+            <p>{t.catalog_found(filteredProducts.length)}</p>
           </div>
+
+          {isSyncingApi && !productsError && (
+            <div className="catalogSyncNotice" role="status" aria-live="polite">
+              <span className="syncDot" aria-hidden="true" />
+              <span>{t.catalog_syncing}</span>
+            </div>
+          )}
 
           {productsError && (
             <div className="catalogNotice" role="alert">
@@ -335,6 +437,28 @@ function PublicCatalogApp() {
             </div>
           )}
 
+          <div className="categoryQuickBar" role="group" aria-label="Filtro rápido por categoria">
+            <button
+              type="button"
+              className={`categoryChip ${selectedCategory === "" ? "is-active" : ""}`}
+              onClick={() => setSelectedCategory("")}
+            >
+              {t.catalog_all_categories}
+              <span>{catalogProducts.length}</span>
+            </button>
+            {categories.map((category) => (
+              <button
+                key={category}
+                type="button"
+                className={`categoryChip ${selectedCategory === category ? "is-active" : ""}`}
+                onClick={() => setSelectedCategory(selectedCategory === category ? "" : category)}
+              >
+                {getShortCategoryName(category)}
+                <span>{categoryCounts.get(category) || 0}</span>
+              </button>
+            ))}
+          </div>
+
           <Filters
             searchTerm={searchTerm}
             selectedCategory={selectedCategory}
@@ -347,26 +471,13 @@ function PublicCatalogApp() {
             onClear={clearFilters}
           />
 
-          {isLoadingProducts ? (
-            <div className="productGrid">
-              {Array.from({ length: 8 }).map((_, i) => (
-                <div className="skeletonCard" key={i}>
-                  <div className="skeletonImage skeleton" />
-                  <div className="skeletonContent">
-                    <div className="skeletonLine skeleton" style={{ width: "55%" }} />
-                    <div className="skeletonLine skeleton" style={{ width: "90%", height: "18px" }} />
-                    <div className="skeletonLine skeleton" style={{ width: "80%" }} />
-                    <div className="skeletonLine skeleton" style={{ width: "65%" }} />
-                  </div>
-                </div>
-              ))}
-            </div>
-          ) : filteredProducts.length > 0 ? (
+          {filteredProducts.length > 0 ? (
             <div className="productGrid">
               {filteredProducts.map((product) => (
                 <ProductCard
                   key={product.id}
                   product={product}
+                  selectedQuantity={quoteQuantityById.get(product.id) || 0}
                   onViewDetails={setSelectedProduct}
                   onAddToQuote={addToQuote}
                 />
@@ -376,18 +487,24 @@ function PublicCatalogApp() {
             <EmptyState />
           )}
         </section>
+
+        <CommercialConditions onOpenQuote={openQuoteDrawer} />
       </main>
 
-      <Footer />
+      <Footer onOpenQuote={openQuoteDrawer} />
 
       {quoteFeedbackMessage && (
         <div className="quoteFeedback" role="status" aria-live="polite">
-          {quoteFeedbackMessage}
+          <span>{quoteFeedbackMessage}</span>
+          <button type="button" className="quoteFeedbackAction" onClick={openQuoteDrawer}>
+            Ver lista ({totalItems})
+          </button>
         </div>
       )}
 
       <ProductModal
         product={selectedProduct}
+        selectedQuantity={selectedProduct ? quoteQuantityById.get(selectedProduct.id) || 0 : 0}
         onClose={() => setSelectedProduct(null)}
         onAddToQuote={addToQuote}
       />
@@ -401,6 +518,7 @@ function PublicCatalogApp() {
         onDecrease={decreaseQuantity}
         onSetQuantity={setQuantity}
         onRemove={removeItem}
+        onClearQuote={clearQuote}
         onSubmitQuote={submitQuote}
         isSubmittingQuote={isSubmittingQuote}
         quoteSuccessMessage={quoteSuccessMessage}

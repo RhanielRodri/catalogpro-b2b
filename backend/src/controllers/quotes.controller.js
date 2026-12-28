@@ -4,39 +4,8 @@ const allowedStatuses = ["NEW", "IN_REVIEW", "ANSWERED", "CLOSED"];
 const allowedDeliveryMethods = ["ENTREGA", "RETIRADA"];
 const allowedUrgencies = ["NORMAL", "URGENTE"];
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-
-const rateMap = new Map();
-const RATE_WINDOW_MS = 60 * 1000;
-const RATE_MAX_PER_WINDOW = 5;
-
-function getClientIp(req) {
-  const forwarded = req.headers["x-forwarded-for"];
-  return forwarded ? forwarded.split(",")[0].trim() : (req.ip || "unknown");
-}
-
-function isRateLimited(ip) {
-  const now = Date.now();
-  const cutoff = now - RATE_WINDOW_MS;
-
-  if (rateMap.size > 500) {
-    for (const [key, list] of rateMap.entries()) {
-      const fresh = list.filter((ts) => ts > cutoff);
-      if (fresh.length === 0) rateMap.delete(key);
-      else rateMap.set(key, fresh);
-    }
-  }
-
-  const timestamps = (rateMap.get(ip) || []).filter((ts) => ts > cutoff);
-
-  if (timestamps.length >= RATE_MAX_PER_WINDOW) {
-    rateMap.set(ip, timestamps);
-    return true;
-  }
-
-  timestamps.push(now);
-  rateMap.set(ip, timestamps);
-  return false;
-}
+const DEFAULT_QUOTES_LIMIT = 200;
+const MAX_QUOTES_LIMIT = 500;
 
 function includeQuoteRelations() {
   return {
@@ -54,6 +23,10 @@ function includeQuoteRelations() {
 }
 
 function validateQuotePayload(payload) {
+  if (!payload || typeof payload !== "object" || Array.isArray(payload)) {
+    return "Dados da cotação inválidos.";
+  }
+
   const {
     name,
     company,
@@ -67,7 +40,12 @@ function validateQuotePayload(payload) {
     items
   } = payload;
 
-  if (!name?.trim() || !company?.trim() || !phone?.trim() || !email?.trim()) {
+  if (
+    typeof name !== "string" || !name.trim() ||
+    typeof company !== "string" || !company.trim() ||
+    typeof phone !== "string" || !phone.trim() ||
+    typeof email !== "string" || !email.trim()
+  ) {
     return "Campos obrigatórios ausentes: nome, empresa, telefone e e-mail.";
   }
 
@@ -86,7 +64,7 @@ function validateQuotePayload(payload) {
   if (urgency && !allowedUrgencies.includes(String(urgency).trim())) {
     return `Urgência inválida. Use: ${allowedUrgencies.join(" ou ")}.`;
   }
-  if (notes && notes.trim().length > 500) return "Observação muito longa (máx. 500 caracteres).";
+  if (notes && String(notes).trim().length > 500) return "Observação muito longa (máx. 500 caracteres).";
 
   if (!Array.isArray(items) || items.length === 0) {
     return "A cotação precisa ter pelo menos um item.";
@@ -97,8 +75,8 @@ function validateQuotePayload(payload) {
   }
 
   const hasInvalidItem = items.some((item) => {
-    const qty = Number(item.quantity);
-    return !Number.isInteger(Number(item.productId)) || !Number.isInteger(qty) || qty < 1 || qty > 9999;
+    const qty = Number(item?.quantity);
+    return !Number.isInteger(Number(item?.productId)) || !Number.isInteger(qty) || qty < 1 || qty > 9999;
   });
 
   if (hasInvalidItem) {
@@ -109,14 +87,6 @@ function validateQuotePayload(payload) {
 }
 
 export async function createQuote(request, response) {
-  const ip = getClientIp(request);
-
-  if (isRateLimited(ip)) {
-    return response.status(429).json({
-      message: "Muitas solicitações. Aguarde um minuto antes de tentar novamente."
-    });
-  }
-
   const validationError = validateQuotePayload(request.body);
 
   if (validationError) {
@@ -153,7 +123,7 @@ export async function createQuote(request, response) {
           ? String(request.body.deliveryAddress).trim() || null
           : null,
       urgency,
-      notes: request.body.notes?.trim() || null,
+      notes: request.body.notes ? String(request.body.notes).trim() || null : null,
       status: "NEW",
       items: {
         create: request.body.items.map((item) => ({
@@ -168,10 +138,17 @@ export async function createQuote(request, response) {
   return response.status(201).json(quote);
 }
 
-export async function listQuotes(_request, response) {
+export async function listQuotes(request, response) {
+  const requestedLimit = Number(request.query?.limit);
+  const take =
+    Number.isInteger(requestedLimit) && requestedLimit >= 1
+      ? Math.min(requestedLimit, MAX_QUOTES_LIMIT)
+      : DEFAULT_QUOTES_LIMIT;
+
   const quotes = await prisma.quoteRequest.findMany({
     include: includeQuoteRelations(),
-    orderBy: { createdAt: "desc" }
+    orderBy: { createdAt: "desc" },
+    take
   });
 
   return response.json(quotes);
@@ -198,7 +175,7 @@ export async function getQuoteById(request, response) {
 
 export async function updateQuoteStatus(request, response) {
   const quoteId = Number(request.params.id);
-  const status = typeof request.body.status === "string" ? request.body.status.trim() : "";
+  const status = typeof request.body?.status === "string" ? request.body.status.trim() : "";
 
   if (!Number.isInteger(quoteId) || quoteId < 1) {
     return response.status(400).json({ message: "ID de cotação inválido." });

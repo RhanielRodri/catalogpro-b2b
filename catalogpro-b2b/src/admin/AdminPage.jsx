@@ -22,6 +22,7 @@ import "./admin.css";
 function clearPublicCatalogCache() {
   try {
     sessionStorage.removeItem("novera_catalog_v2");
+    sessionStorage.removeItem("novera_catalog_v3");
   } catch {}
 }
 

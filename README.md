@@ -1,8 +1,8 @@
-# CatalogPro B2B
+# Novera Suprimentos Industriais — CatalogPro B2B
 
-Sistema full stack de catálogo corporativo para empresas que vendem por cotação.
+Sistema full stack de catálogo técnico B2B e gestão de cotações corporativas, configurado para o case demonstrativo **Novera Suprimentos Industriais** (desenvolvido pela **SOR ONE**).
 
-O cliente acessa o catálogo, pesquisa produtos por categoria, marca ou SKU, adiciona itens à cotação e envia a solicitação. A equipe comercial acompanha os pedidos em um painel administrativo protegido, visualiza os detalhes e atualiza o status de atendimento.
+O comprador industrial pesquisa itens por categoria, marca, SKU ou especificação técnica, monta sua lista de cotação (persistida no navegador) e registra o pedido com CNPJ, modalidade de entrega/retirada e urgência. A equipe comercial acompanha as solicitações no painel `/admin`, atualiza o status de atendimento e gerencia o catálogo de produtos.
 
 ---
 
@@ -10,50 +10,51 @@ O cliente acessa o catálogo, pesquisa produtos por categoria, marca ou SKU, adi
 
 | | URL |
 |---|---|
-| **Site** | https://catalogpro-b2b.vercel.app/ |
-| **Painel admin** | https://catalogpro-b2b.vercel.app/admin |
-| **API** | https://catalogpro-b2b-api.onrender.com/api/health |
-| **Senha demo** | `catalogpro-demo` |
+| **Catálogo público** | https://catalogpro-b2b.vercel.app/ |
+| **Painel comercial** | https://catalogpro-b2b.vercel.app/admin |
+| **API (healthcheck)** | https://catalogpro-b2b-api.onrender.com/api/health |
+| **Senha demo (`/admin`)** | `catalogpro-demo` |
 
-> A API está no Render (plano gratuito). O primeiro acesso pode levar até 30 segundos para o servidor inicializar.
+> A API roda no Render (plano gratuito). O primeiro acesso após inatividade pode levar de 15 a 30 segundos para inicializar; durante o aquecimento, o frontend mantém navegação imediata e sincroniza automaticamente quando a API responde.
+
+> **Modo simulação de WhatsApp:** para evitar disparo para números fictícios, a demonstração gera a prévia completa da mensagem comercial pronta para cópia (tanto na confirmação da cotação quanto na resposta do painel admin). Na implantação real, basta ativar o número comercial em `src/config/brand.js`.
 
 ---
 
 ## Funcionalidades
 
-### Área pública
+### Catálogo público (Novera Suprimentos Industriais)
 
-- Catálogo com produtos reais vindos da API
-- Busca por nome, SKU, categoria e marca
-- Filtros combinados por categoria e marca
-- Modal de detalhes com especificações técnicas
-- Drawer de cotação com controle de itens e quantidades
-- Formulário de orçamento com validação
-- Cache inteligente (sessionStorage, TTL 5 min) com stale-while-revalidate
-- Skeleton cards durante o carregamento
-- Estado de erro com retry automático
-- Feedback visual ao adicionar produto à cotação
-- Layout responsivo (desktop, tablet, mobile)
+- Identidade white-label centralizada em `catalogpro-b2b/src/config/brand.js` + logo SVG própria (`NoveraLogo.jsx`)
+- 24 suprimentos industriais em 6 categorias de MRO com fotos de estúdio otimizadas em WebP (`350 KB` no total)
+- Prévia interativa no Hero (`Seleção rápida B2B`) sincronizada com a lista de cotação real
+- Barra de filtros rápidos por categoria com contador de itens + busca por nome, SKU, categoria, marca ou descrição
+- Cards com estado visual de seleção (`Na cotação · Nx`), embalagem, lote mínimo e disponibilidade
+- Modal de ficha técnica completo com especificações e seletor de quantidade antes de adicionar
+- Drawer de cotação com miniaturas, ajuste fino de quantidades, botão limpar lista e persistência em `localStorage`
+- Formulário B2B com validação (nome, empresa, CNPJ opcional, telefone, e-mail, modalidade entrega/retirada, cidade e urgência)
+- Confirmação com número de protocolo, prévia da mensagem formatada para WhatsApp (modo simulação), cópia em 1 clique e atalho para o `/admin`
+- Seção institucional de condições comerciais B2B e rodapé com acesso direto ao painel demonstrativo
+- Layout responsivo validado em desktop (`1440×900`) e mobile (`390×844`) sem overflow horizontal
 
-### Painel administrativo
+### Painel comercial (`/admin`)
 
-- Tela de login protegida por cookie httpOnly
-- Dashboard com métricas de cotações por status
-- Listagem de solicitações recebidas
-- Visualização completa de cada cotação (dados do cliente + produtos)
-- Atualização de status (Nova → Em análise → Respondida → Fechada)
-- Logout seguro com invalidação de sessão
+- Login protegido por sessão via cookie `httpOnly`
+- Dashboard com métricas por status (`Novas`, `Em análise`, `Respondidas`, `Fechadas`)
+- Busca e filtros rápidos de cotações + destaque para pedidos `Urgente`
+- Detalhes completos do pedido, atualização de status e prévia de resposta para WhatsApp (modo simulação + copiar)
+- Gestão completa do catálogo (CRUD de produtos: criar, editar, ativar/desativar, remover com proteção de integridade para itens já cotados e suporte a URL de imagem)
 
 ---
 
 ## Tecnologias
 
-**Frontend**
-- React 19 + Vite
+**Frontend (`catalogpro-b2b/`)**
+- React 19 + Vite 8
 - CSS puro com custom properties (zero framework)
 - Deploy: Vercel
 
-**Backend**
+**Backend (`backend/`)**
 - Node.js + Express
 - Prisma ORM + PostgreSQL
 - Deploy: Render
@@ -62,33 +63,14 @@ O cliente acessa o catálogo, pesquisa produtos por categoria, marca ou SKU, adi
 
 ## Segurança
 
-- Rotas admin protegidas por middleware de sessão
-- Cookie `httpOnly` + `sameSite: none` + `secure` em produção
-- CORS restrito a origens autorizadas
-- Rate limit de cotações (5 por minuto por IP)
-- Validação de payload no backend (tamanho, formato, campos obrigatórios)
-- Nenhum segredo em arquivo versionado
-
----
-
-## Arquitetura
-
-```
-Usuário
-  │
-  ▼
-Frontend React/Vite — Vercel
-  │  sessionStorage cache (5 min TTL)
-  │  stale-while-revalidate
-  ▼
-API REST Node/Express — Render
-  │  rate limit · validação · auth middleware
-  ▼
-Prisma ORM
-  │
-  ▼
-PostgreSQL — Render
-```
+- Sessão administrativa por token aleatório com hash SHA-256 salvo em banco (`AdminSession`), expiração de 7 dias e revogação real no logout (a senha nunca vai no cookie)
+- Verificação de senha em tempo constante (`crypto.timingSafeEqual`) com suporte a hash `scrypt` (`ADMIN_PASSWORD_HASH`)
+- Proxy `/api/*` via `vercel.json` permitindo cookie `httpOnly` + `secure` + `sameSite: lax` no mesmo domínio (compatível com Safari/iOS e protegido contra CSRF cross-site)
+- Proteção CSRF por validação de `Origin`/`Referer` + cabeçalho `X-Requested-With` nas mutações
+- `trust proxy` configurado + rate limit contra força bruta no login (5 falhas / 15 min por IP), cotações (5/min) e limite geral da API (120/min)
+- Headers HTTP de segurança no Express e na Vercel (`HSTS`, `CSP`, `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy`, `Permissions-Policy`, `Cache-Control: no-store` em auth/cotações)
+- Validação estrita de payload e URLs de imagem (bloqueio de `javascript:`, `data:` e path traversal) + trava contra `seed.js` em produção
+- Dependências com versões fixadas e `npm audit` zerado (`0 vulnerabilities`)
 
 ---
 
@@ -96,14 +78,17 @@ PostgreSQL — Render
 
 ```
 CatalogPro B2B/
-├── catalogpro-b2b/       Frontend React/Vite
-│   ├── src/
-│   │   ├── admin/        Painel administrativo
-│   │   ├── components/   Componentes públicos
-│   │   ├── data/         Fallback local
-│   │   └── services/     Integração com API
-│   └── dist/             Build de produção
-├── backend/              API Node/Express/Prisma
+├── catalogpro-b2b/           Frontend React/Vite
+│   ├── public/products/      24 fotos de estúdio WebP (NV-FIX-001 a NV-ELE-024)
+│   └── src/
+│       ├── admin/            Painel comercial (cotações + CRUD de produtos)
+│       ├── components/       Catálogo público, Hero interativo, modal, drawer e condições B2B
+│       ├── config/           Identidade white-label (brand.js)
+│       ├── data/             Fallback local do catálogo Novera
+│       ├── services/         Cliente HTTP da API
+│       └── utils/            Resolução de mídia e formatação de mensagens WhatsApp
+├── backend/                  API Node/Express/Prisma
+│   ├── prisma/migrations/    Schema e seed idempotente do catálogo Novera
 │   └── src/
 │       ├── controllers/
 │       ├── middleware/
@@ -119,6 +104,9 @@ CatalogPro B2B/
 ```
 GET    /api/health
 GET    /api/products
+POST   /api/products            [auth]
+PATCH  /api/products/:id        [auth]
+DELETE /api/products/:id        [auth]
 GET    /api/categories
 GET    /api/brands
 GET    /api/quotes              [auth]
@@ -133,19 +121,6 @@ GET    /api/auth/check
 ---
 
 ## Como executar localmente
-
-### Pré-requisitos
-
-- Node.js 18+
-- PostgreSQL
-- Git
-
-### Clonar
-
-```bash
-git clone https://github.com/RhanielRodri/catalogpro-b2b.git
-cd "CatalogPro B2B"
-```
 
 ### Frontend
 
@@ -179,43 +154,8 @@ NODE_ENV=development
 ```
 
 ```bash
-npm run prisma:deploy   # roda as migrations
-npm run prisma:seed     # popula dados de demonstração
-npm run dev             # inicia a API
-```
-
-### Build
-
-```bash
-# Frontend
-cd catalogpro-b2b && npm run build
-
-# Backend
-cd backend && npm run build
-```
-
----
-
-## Deploy em produção
-
-| Serviço | Plataforma |
-|---|---|
-| Frontend | Vercel |
-| API | Render |
-| Banco | PostgreSQL no Render |
-
-Variáveis necessárias no Vercel:
-```
-VITE_API_URL=https://catalogpro-b2b-api.onrender.com/api
-```
-
-Variáveis necessárias no Render:
-```
-DATABASE_URL
-FRONTEND_URL
-ADMIN_SECRET
-NODE_ENV=production
-PORT=3333
+npm run prisma:deploy
+npm run dev
 ```
 
 ---
@@ -225,46 +165,31 @@ PORT=3333
 ### Home — desktop
 ![Home desktop](docs/screenshots/home-desktop.png)
 
-### Home — mobile
-![Home mobile](docs/screenshots/home-mobile.png)
-
-### Catálogo — desktop
+### Catálogo técnico — desktop
 ![Catálogo desktop](docs/screenshots/catalogo-desktop.png)
 
-### Catálogo — mobile
-![Catálogo mobile](docs/screenshots/catalogo-mobile.png)
-
-### Modal de produto
+### Ficha técnica do produto (modal)
 ![Modal de produto](docs/screenshots/produto-modal.png)
 
-### Drawer de cotação
+### Lista e formulário de cotação (modo simulação)
 ![Drawer de cotação](docs/screenshots/drawer-cotacao.png)
 
-### Admin — login
+### Condições comerciais B2B e rodapé
+![Condições B2B](docs/screenshots/condicoes-desktop.png)
+
+### Home e catálogo — mobile
+![Home mobile](docs/screenshots/home-mobile.png)
+![Catálogo mobile](docs/screenshots/catalogo-mobile.png)
+
+### Painel comercial — login e dashboard
 ![Admin login](docs/screenshots/admin-login.png)
-
-### Admin — dashboard
 ![Admin dashboard](docs/screenshots/admin-dashboard.png)
-
-### Admin — mobile
 ![Admin mobile](docs/screenshots/admin-mobile.png)
-
----
-
-## O que este projeto demonstra
-
-- Aplicação full stack com frontend, backend e banco separados e em produção
-- Cache inteligente no cliente para performance em APIs com cold start
-- Autenticação cross-origin com cookie httpOnly seguro
-- Painel administrativo com controle de acesso real
-- Validação e rate limiting no backend
-- Responsividade em múltiplos breakpoints
-- Fluxo B2B real: catálogo → cotação → análise comercial
 
 ---
 
 ## Autor
 
-Desenvolvido por Rhaniel Rodrigues.
+Desenvolvido por Rhaniel Rodrigues — **SOR ONE**.
 
 GitHub: https://github.com/RhanielRodri

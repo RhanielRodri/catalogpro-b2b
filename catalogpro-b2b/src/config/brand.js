@@ -1,19 +1,23 @@
-// Configuração central de identidade de marca (Client Pack).
-// Qualquer novo cliente sobre o CatalogPro Core deve trocar apenas este arquivo.
 const brand = {
   name: "Novera Suprimentos Industriais",
   shortName: "Novera",
   mark: "N",
   productName: "CatalogPro B2B",
+  demoMode: true,
   tagline: {
     pt: "Catálogo técnico B2B",
     en: "Technical B2B catalog",
   },
-  // Placeholders — substituir pelos dados reais da Novera antes de publicar.
+  institutional: {
+    summary: "Distribuição B2B de fixação, EPIs, lubrificantes, ferramentas, vedação e automação para manutenção e indústria.",
+    serviceHours: "Seg a Sex · 08h às 18h",
+    coverage: "Despacho por transportadora ou retirada no balcão",
+    demoNotice: "Modo demonstração: nenhum envio externo é disparado. Na implantação real, o pedido abre direto no WhatsApp comercial da empresa.",
+  },
   contacts: {
-    whatsapp: "5527999999999",
-    email: "contato@novera.com.br",
-    phone: "+55 27 99999-9999",
+    whatsapp: "",
+    email: "comercial@novera.demo",
+    phone: "Atendimento B2B (ambiente demonstrativo)",
   },
   colors: {
     navy: "#0f172a",

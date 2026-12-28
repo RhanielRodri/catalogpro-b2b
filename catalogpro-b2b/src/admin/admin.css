@@ -1,7 +1,5 @@
-.admin-page {
-  min-height: 100vh;
-  color: #334155;
-  background: #f1f5f9;
+.admin-page,
+.admin-login-page {
   --admin-navy: #0f172a;
   --admin-slate: #1e293b;
   --admin-blue: #2563eb;
@@ -15,6 +13,12 @@
   --admin-shadow-md: 0 4px 8px rgba(15, 23, 42, 0.05), 0 14px 32px rgba(15, 23, 42, 0.11);
   --admin-radius: 12px;
   --admin-radius-sm: 8px;
+}
+
+.admin-page {
+  min-height: 100vh;
+  color: #334155;
+  background: #f1f5f9;
 }
 
 .admin-page :focus-visible {
@@ -267,15 +271,32 @@
 
 .admin-login-hint {
   margin: 20px 0 0;
-  color: #334155;
-  font-size: 0.78rem;
+  color: #94a3b8;
+  font-size: 0.8rem;
   text-align: center;
 }
 
 .admin-login-hint code {
-  color: #64748b;
+  color: #f1f5f9;
+  background: rgba(255, 255, 255, 0.08);
+  padding: 2px 7px;
+  border-radius: 5px;
   font-family: ui-monospace, monospace;
   font-size: 0.8rem;
+}
+
+.admin-login-back {
+  display: block;
+  margin-top: 14px;
+  text-align: center;
+  color: #94a3b8;
+  font-size: 0.8rem;
+  font-weight: 600;
+  transition: color 0.15s;
+}
+
+.admin-login-back:hover {
+  color: #f8fafc;
 }
 
 /* ── HERO ─────────────────────────────────── */
@@ -320,6 +341,12 @@
   font-weight: 700;
   letter-spacing: 0.04em;
   text-transform: uppercase;
+}
+
+.admin-panel .admin-eyebrow {
+  color: #15803d;
+  background: #f0fdf4;
+  border-color: #bbf7d0;
 }
 
 .admin-hero h1 {
@@ -744,11 +771,23 @@
 
 @media (max-width: 720px) {
   .admin-header {
-    padding: 0 16px;
+    padding: 8px 14px;
+    height: auto;
+    min-height: 58px;
+    gap: 10px;
+    flex-wrap: wrap;
   }
 
   .admin-headerActions {
     gap: 6px;
+    flex-wrap: wrap;
+  }
+
+  .admin-headerActions .admin-primaryButton,
+  .admin-headerActions .admin-secondaryButton {
+    min-height: 34px;
+    padding: 6px 10px;
+    font-size: 0.78rem;
   }
 
   .admin-metrics {
@@ -994,13 +1033,94 @@
   margin-left: 0;
 }
 
+.admin-whatsappBlock {
+  margin: 0 20px;
+  padding-top: 16px;
+  border-top: 1px solid #f1f5f9;
+  display: grid;
+  gap: 12px;
+}
+
 .admin-whatsappActions {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
-  margin: 0 20px;
-  padding-top: 16px;
-  border-top: 1px solid #f1f5f9;
+}
+
+.admin-replyPreview {
+  display: grid;
+  gap: 10px;
+  padding: 12px 14px;
+  border: 1px solid #bbf7d0;
+  border-radius: var(--admin-radius-sm);
+  background: #f0fdf4;
+}
+
+.admin-replyPreviewHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 0.72rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: #15803d;
+}
+
+.admin-demoPill {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #eff6ff;
+  border: 1px solid #bfdbfe;
+  color: #1d4ed8;
+  font-size: 0.65rem;
+}
+
+.admin-replyPreview pre {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 6px;
+  border: 1px solid #dcfce7;
+  background: #ffffff;
+  white-space: pre-wrap;
+  word-break: break-word;
+  font-family: ui-monospace, "SF Mono", Consolas, monospace;
+  font-size: 0.76rem;
+  line-height: 1.5;
+  color: var(--admin-navy);
+}
+
+.admin-replyPreviewFooter {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.admin-replyPreviewFooter small {
+  color: #166534;
+  font-size: 0.73rem;
+}
+
+.admin-productLead {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.admin-productThumb {
+  width: 48px;
+  height: 36px;
+  border-radius: 6px;
+  overflow: hidden;
+  border: 1px solid var(--admin-border);
+  background: #eef2f6;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
 .admin-productsWrap {

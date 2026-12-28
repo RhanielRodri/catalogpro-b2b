@@ -46,6 +46,10 @@ const products = [
 ];
 
 async function main() {
+  if (process.env.NODE_ENV === "production" && process.env.ALLOW_PROD_SEED !== "true") {
+    throw new Error("Seed bloqueado em NODE_ENV=production. Use migrations idempotentes ou defina ALLOW_PROD_SEED=true explicitamente.");
+  }
+
   const categoryMap = new Map();
   const brandMap = new Map();
 

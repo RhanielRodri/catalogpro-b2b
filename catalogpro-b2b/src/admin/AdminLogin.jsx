@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { loginAdmin } from "../services/api";
+import brand from "../config/brand";
 import NoveraLogo from "../components/NoveraLogo";
 
 function AdminLogin({ onLogin }) {
@@ -29,7 +30,7 @@ function AdminLogin({ onLogin }) {
         </div>
 
         <p className="admin-login-desc">
-          Acesso demonstrativo para avaliação do sistema.
+          Acesso demonstrativo para acompanhar cotações e gerenciar o catálogo B2B.
         </p>
 
         <form className="admin-login-form" onSubmit={handleSubmit}>
@@ -59,9 +60,14 @@ function AdminLogin({ onLogin }) {
           </button>
         </form>
 
-        <p className="admin-login-hint">
-          Senha demo: <code>catalogpro-demo</code>
-        </p>
+        {brand.demoMode && (
+          <p className="admin-login-hint">
+            Senha demo: <code>catalogpro-demo</code>
+          </p>
+        )}
+        <a className="admin-login-back" href="/">
+          ← Voltar para o catálogo público
+        </a>
       </div>
     </div>
   );

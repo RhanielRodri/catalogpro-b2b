@@ -1,6 +1,9 @@
 import prisma from "../lib/prisma.js";
+import { validateAdminSession } from "../lib/auth.js";
 
 const ALLOWED_AVAILABILITIES = ["Disponível para cotação", "Sob consulta"];
+const SHORT_CODE_REGEX = /^[A-Z0-9_-]{1,12}$/;
+const SAFE_RELATIVE_IMAGE_REGEX = /^\/products\/[a-zA-Z0-9._-]+$/;
 
 function toSlug(value) {
   return String(value || "")
@@ -35,12 +38,50 @@ function formatProduct(product) {
   };
 }
 
-function isAuthenticated(request) {
-  const session = request.cookies?.admin_session;
-  return Boolean(session && process.env.ADMIN_SECRET && session === process.env.ADMIN_SECRET);
+export function validateImageValue(rawImage) {
+  if (!rawImage) {
+    return { valid: true, value: "" };
+  }
+
+  const trimmed = String(rawImage).trim();
+  if (trimmed.length > 500) {
+    return { valid: false, error: "URL da imagem muito longa (máx. 500 caracteres)." };
+  }
+
+  if (SHORT_CODE_REGEX.test(trimmed)) {
+    return { valid: true, value: trimmed };
+  }
+
+  if (trimmed.startsWith("/")) {
+    if (trimmed.includes("..") || !SAFE_RELATIVE_IMAGE_REGEX.test(trimmed)) {
+      return { valid: false, error: "Caminho local de imagem inválido. Use /products/<arquivo>." };
+    }
+    return { valid: true, value: trimmed };
+  }
+
+  try {
+    const parsed = new URL(trimmed);
+    const isProd = process.env.NODE_ENV === "production";
+    const allowedProtocols = isProd ? ["https:"] : ["https:", "http:"];
+    if (!allowedProtocols.includes(parsed.protocol)) {
+      return {
+        valid: false,
+        error: isProd
+          ? "URL de imagem deve usar HTTPS ou caminho /products/..."
+          : "URL de imagem deve usar HTTP/HTTPS ou caminho /products/..."
+      };
+    }
+    return { valid: true, value: parsed.toString() };
+  } catch {
+    return { valid: false, error: "URL de imagem inválida." };
+  }
 }
 
 function validateProductPayload(body, isUpdate = false) {
+  if (!body || typeof body !== "object" || Array.isArray(body)) {
+    return { error: "Dados do produto inválidos." };
+  }
+
   const name = typeof body.name === "string" ? body.name.trim() : "";
   const sku = typeof body.sku === "string" ? body.sku.trim().toUpperCase() : "";
   const categoryName = typeof body.categoryName === "string" ? body.categoryName.trim() : "";
@@ -51,7 +92,7 @@ function validateProductPayload(body, isUpdate = false) {
   const packaging = typeof body.packaging === "string" ? body.packaging.trim() : "";
   const minQuantity = typeof body.minQuantity === "string" ? body.minQuantity.trim() : "";
   const availability = typeof body.availability === "string" ? body.availability.trim() : "";
-  const image = typeof body.image === "string" ? body.image.trim() : "";
+  const rawImage = typeof body.image === "string" ? body.image.trim() : "";
   const specifications = parseSpecifications(body.specifications);
 
   if (!isUpdate) {
@@ -77,6 +118,14 @@ function validateProductPayload(body, isUpdate = false) {
   if (specifications.length > 20) {
     return { error: "Máximo de 20 especificações por produto." };
   }
+  if (specifications.some((spec) => spec.length > 160)) {
+    return { error: "Cada especificação deve ter no máximo 160 caracteres." };
+  }
+
+  const imageCheck = validateImageValue(rawImage);
+  if (!imageCheck.valid) {
+    return { error: imageCheck.error };
+  }
 
   return {
     data: {
@@ -90,7 +139,7 @@ function validateProductPayload(body, isUpdate = false) {
       packaging: packaging || null,
       minQuantity: minQuantity || null,
       availability: availability || ALLOWED_AVAILABILITIES[0],
-      image: image || sku.slice(0, 3) || "PRD",
+      image: imageCheck.value || sku.slice(0, 3) || "PRD",
       specifications,
       active: typeof body.active === "boolean" ? body.active : undefined
     }
@@ -119,7 +168,7 @@ async function resolveBrandId(name) {
 
 export async function listProducts(request, response) {
   const includeInactive =
-    request.query.includeInactive === "true" && isAuthenticated(request);
+    request.query.includeInactive === "true" && (await validateAdminSession(request));
 
   const products = await prisma.product.findMany({
     where: includeInactive ? undefined : { active: true },
@@ -148,7 +197,7 @@ export async function getProductById(request, response) {
     }
   });
 
-  if (!product || (!product.active && !isAuthenticated(request))) {
+  if (!product || (!product.active && !(await validateAdminSession(request)))) {
     return response.status(404).json({ message: "Produto não encontrado." });
   }
 
