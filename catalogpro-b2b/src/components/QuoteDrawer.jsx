@@ -8,6 +8,7 @@ function QuoteDrawer({
   onClose,
   onIncrease,
   onDecrease,
+  onSetQuantity,
   onRemove,
   onSubmitQuote,
   isSubmittingQuote,
@@ -41,14 +42,30 @@ function QuoteDrawer({
               <article className="quoteItem" key={item.id}>
                 <div className="quoteItemInfo">
                   <strong>{item.nome}</strong>
-                  <span>{item.categoria} · {item.unidade} · <span className="skuValue">{item.sku}</span></span>
+                  <span>
+                    {item.embalagem || item.unidade} · <span className="skuValue">{item.sku}</span>
+                  </span>
                 </div>
                 <div className="quoteItemActions">
                   <div className="quantityControls">
                     <button type="button" onClick={() => onDecrease(item.id)} aria-label={t.quote_decrease_aria(item.nome)}>
                       −
                     </button>
-                    <span>{item.quantity}</span>
+                    <input
+                      className="quantityInput"
+                      type="number"
+                      min="1"
+                      max="9999"
+                      inputMode="numeric"
+                      aria-label={`Quantidade de ${item.nome}`}
+                      value={item.quantity}
+                      onChange={(event) => {
+                        const parsed = parseInt(event.target.value, 10);
+                        if (!Number.isNaN(parsed)) {
+                          onSetQuantity(item.id, Math.max(1, Math.min(9999, parsed)));
+                        }
+                      }}
+                    />
                     <button type="button" onClick={() => onIncrease(item.id)} aria-label={t.quote_increase_aria(item.nome)}>
                       +
                     </button>

@@ -1,5 +1,6 @@
 import { useTranslation } from "../i18n/I18nContext";
 import brand from "../config/brand";
+import NoveraLogo from "./NoveraLogo";
 
 function Footer() {
   const { t } = useTranslation();
@@ -7,11 +8,7 @@ function Footer() {
   return (
     <footer className="footer">
       <div className="footerBrand">
-        <span className="footerMark" aria-hidden="true">{brand.mark}</span>
-        <div>
-          <strong>{brand.shortName}</strong>
-          <small>{t.footer_tagline}</small>
-        </div>
+        <NoveraLogo subtitle={t.footer_tagline} theme="dark" size={32} />
       </div>
 
       <nav className="footerLinks" aria-label="Links do rodapé">
@@ -20,7 +17,10 @@ function Footer() {
         <a href="#como-funciona">{t.how_title}</a>
       </nav>
 
-      <p className="footerCopy">{t.footer_copy(brand.name)}</p>
+      <div className="footerMeta">
+        <p className="footerCopy">{t.footer_copy(brand.name)}</p>
+        <p className="footerDemo">Ambiente demonstrativo desenvolvido pela SOR ONE.</p>
+      </div>
     </footer>
   );
 }

@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { loginAdmin } from "../services/api";
-import brand from "../config/brand";
+import NoveraLogo from "../components/NoveraLogo";
 
 function AdminLogin({ onLogin }) {
   const [password, setPassword] = useState("");
@@ -25,11 +25,7 @@ function AdminLogin({ onLogin }) {
     <div className="admin-login-page">
       <div className="admin-login-card">
         <div className="admin-login-brand">
-          <span className="admin-brandMark">{brand.mark}</span>
-          <div>
-            <strong>{brand.shortName}</strong>
-            <small>Painel comercial</small>
-          </div>
+          <NoveraLogo subtitle="Painel comercial" theme="dark" size={40} />
         </div>
 
         <p className="admin-login-desc">

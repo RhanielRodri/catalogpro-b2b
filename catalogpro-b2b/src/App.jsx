@@ -12,7 +12,7 @@ import { products } from "./data/products";
 import { createQuote, getProducts } from "./services/api";
 import { useTranslation } from "./i18n/I18nContext";
 
-const CACHE_KEY = "catalogpro_v1";
+const CACHE_KEY = "novera_catalog_v2";
 const CACHE_TTL = 5 * 60 * 1000;
 
 function readCache() {
@@ -86,8 +86,8 @@ function PublicCatalogApp() {
     try {
       const apiProducts = await getProducts();
       const adapted = apiProducts.map(adaptProduct);
-      const cats = [...new Set(apiProducts.map((p) => p.category?.name).filter(Boolean))].sort();
-      const brs = [...new Set(apiProducts.map((p) => p.brand?.name).filter(Boolean))].sort();
+      const cats = [...new Set(adapted.map((p) => p.categoria).filter(Boolean))].sort();
+      const brs = [...new Set(adapted.map((p) => p.marca).filter(Boolean))].sort();
       setCatalogProducts(adapted);
       setCategories(cats);
       setBrands(brs);
@@ -96,8 +96,8 @@ function PublicCatalogApp() {
     } catch {
       if (!silent) {
         setCatalogProducts(products);
-        setCategories([...new Set(products.map((p) => p.categoria))]);
-        setBrands([...new Set(products.map((p) => p.marca))]);
+        setCategories([...new Set(products.map((p) => p.categoria))].sort());
+        setBrands([...new Set(products.map((p) => p.marca))].sort());
         setProductsError(t.products_error);
       }
     } finally {
@@ -161,7 +161,7 @@ function PublicCatalogApp() {
   function increaseQuantity(productId) {
     setQuoteItems((current) =>
       current.map((item) =>
-        item.id === productId ? { ...item, quantity: item.quantity + 1 } : item
+        item.id === productId ? { ...item, quantity: Math.min(9999, item.quantity + 1) } : item
       )
     );
   }
@@ -173,6 +173,14 @@ function PublicCatalogApp() {
           item.id === productId ? { ...item, quantity: item.quantity - 1 } : item
         )
         .filter((item) => item.quantity > 0)
+    );
+  }
+
+  function setQuantity(productId, quantity) {
+    setQuoteItems((current) =>
+      current.map((item) =>
+        item.id === productId ? { ...item, quantity } : item
+      )
     );
   }
 
@@ -188,8 +196,12 @@ function PublicCatalogApp() {
     const payload = {
       name: formData.nome,
       company: formData.empresa,
+      cnpj: formData.cnpj,
       phone: formData.telefone,
       email: formData.email,
+      deliveryMethod: formData.deliveryMethod,
+      deliveryAddress: formData.deliveryAddress,
+      urgency: formData.urgency,
       notes: formData.observacao,
       items: quoteItems.map((item) => ({
         productId: item.id,
@@ -198,13 +210,13 @@ function PublicCatalogApp() {
     };
 
     try {
-      await createQuote(payload);
+      const savedQuote = await createQuote(payload);
       setQuoteSuccessMessage(t.quote_success);
       setQuoteItems([]);
-      return true;
+      return { ok: true, quote: savedQuote };
     } catch (error) {
       setQuoteErrorMessage(error.message || t.products_error);
-      return false;
+      return { ok: false, error };
     } finally {
       setIsSubmittingQuote(false);
     }
@@ -387,6 +399,7 @@ function PublicCatalogApp() {
         onClose={() => setIsQuoteOpen(false)}
         onIncrease={increaseQuantity}
         onDecrease={decreaseQuantity}
+        onSetQuantity={setQuantity}
         onRemove={removeItem}
         onSubmitQuote={submitQuote}
         isSubmittingQuote={isSubmittingQuote}

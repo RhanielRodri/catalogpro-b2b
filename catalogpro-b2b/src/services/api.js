@@ -26,6 +26,30 @@ export function getProducts() {
   return request("/products");
 }
 
+export function getAdminProducts() {
+  return request("/products?includeInactive=true");
+}
+
+export function createProduct(payload) {
+  return request("/products", {
+    method: "POST",
+    body: JSON.stringify(payload)
+  });
+}
+
+export function updateProduct(id, payload) {
+  return request(`/products/${id}`, {
+    method: "PATCH",
+    body: JSON.stringify(payload)
+  });
+}
+
+export function deleteProduct(id) {
+  return request(`/products/${id}`, {
+    method: "DELETE"
+  });
+}
+
 export function getCategories() {
   return request("/categories");
 }

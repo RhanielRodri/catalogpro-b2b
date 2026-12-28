@@ -1,31 +1,11 @@
-import { createContext, useContext, useState } from "react";
+import { createContext, useContext } from "react";
 import pt from "./pt";
-import en from "./en";
 
-const messages = { pt, en };
-const STORAGE_KEY = "catalogpro_locale";
-
-function detectLocale() {
-  const stored = localStorage.getItem(STORAGE_KEY);
-  if (stored === "pt" || stored === "en") return stored;
-  const lang = navigator.language || "pt";
-  return lang.startsWith("pt") ? "pt" : "en";
-}
-
-const I18nContext = createContext({ locale: "pt", t: (key) => key, setLocale: () => {} });
+const I18nContext = createContext({ locale: "pt", setLocale: () => {}, t: pt });
 
 export function I18nProvider({ children }) {
-  const [locale, setLocaleState] = useState(detectLocale);
-
-  function setLocale(next) {
-    localStorage.setItem(STORAGE_KEY, next);
-    setLocaleState(next);
-  }
-
-  const t = messages[locale] ?? messages.pt;
-
   return (
-    <I18nContext.Provider value={{ locale, t, setLocale }}>
+    <I18nContext.Provider value={{ locale: "pt", setLocale: () => {}, t: pt }}>
       {children}
     </I18nContext.Provider>
   );

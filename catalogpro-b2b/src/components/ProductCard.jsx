@@ -26,8 +26,14 @@ function ProductCard({ product, onViewDetails, onAddToQuote }) {
           </div>
           <div>
             <dt>{t.product_unit}</dt>
-            <dd>{product.unidade}</dd>
+            <dd>{product.embalagem || product.unidade}</dd>
           </div>
+          {product.quantidadeMinima && (
+            <div>
+              <dt>{t.modal_min_qty}</dt>
+              <dd>{product.quantidadeMinima}</dd>
+            </div>
+          )}
           <div>
             <dt>{t.product_sku}</dt>
             <dd className="skuValue">{product.sku}</dd>

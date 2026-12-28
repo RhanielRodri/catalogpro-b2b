@@ -34,7 +34,10 @@ model Product {
   image            String
   specifications   String
   unit             String
+  packaging        String?
+  minQuantity      String?
   availability     String
+  active           Boolean     @default(true)
   categoryId       Int
   brandId          Int
   category         Category    @relation(fields: [categoryId], references: [id])

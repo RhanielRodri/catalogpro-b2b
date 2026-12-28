@@ -1,6 +1,8 @@
 import prisma from "../lib/prisma.js";
 
 const allowedStatuses = ["NEW", "IN_REVIEW", "ANSWERED", "CLOSED"];
+const allowedDeliveryMethods = ["ENTREGA", "RETIRADA"];
+const allowedUrgencies = ["NORMAL", "URGENTE"];
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 const rateMap = new Map();
@@ -15,6 +17,15 @@ function getClientIp(req) {
 function isRateLimited(ip) {
   const now = Date.now();
   const cutoff = now - RATE_WINDOW_MS;
+
+  if (rateMap.size > 500) {
+    for (const [key, list] of rateMap.entries()) {
+      const fresh = list.filter((ts) => ts > cutoff);
+      if (fresh.length === 0) rateMap.delete(key);
+      else rateMap.set(key, fresh);
+    }
+  }
+
   const timestamps = (rateMap.get(ip) || []).filter((ts) => ts > cutoff);
 
   if (timestamps.length >= RATE_MAX_PER_WINDOW) {
@@ -43,7 +54,18 @@ function includeQuoteRelations() {
 }
 
 function validateQuotePayload(payload) {
-  const { name, company, phone, email, notes, items } = payload;
+  const {
+    name,
+    company,
+    cnpj,
+    phone,
+    email,
+    deliveryMethod,
+    deliveryAddress,
+    urgency,
+    notes,
+    items
+  } = payload;
 
   if (!name?.trim() || !company?.trim() || !phone?.trim() || !email?.trim()) {
     return "Campos obrigatórios ausentes: nome, empresa, telefone e e-mail.";
@@ -51,9 +73,19 @@ function validateQuotePayload(payload) {
 
   if (name.trim().length > 100) return "Nome muito longo (máx. 100 caracteres).";
   if (company.trim().length > 100) return "Empresa muito longa (máx. 100 caracteres).";
+  if (cnpj && String(cnpj).trim().length > 25) return "CNPJ inválido.";
   if (phone.trim().length > 30) return "Telefone inválido.";
   if (email.trim().length > 150) return "E-mail inválido.";
   if (!EMAIL_REGEX.test(email.trim())) return "Formato de e-mail inválido.";
+  if (deliveryMethod && !allowedDeliveryMethods.includes(String(deliveryMethod).trim())) {
+    return `Modalidade de entrega inválida. Use: ${allowedDeliveryMethods.join(" ou ")}.`;
+  }
+  if (deliveryAddress && String(deliveryAddress).trim().length > 200) {
+    return "Endereço ou cidade de entrega muito longo (máx. 200 caracteres).";
+  }
+  if (urgency && !allowedUrgencies.includes(String(urgency).trim())) {
+    return `Urgência inválida. Use: ${allowedUrgencies.join(" ou ")}.`;
+  }
   if (notes && notes.trim().length > 500) return "Observação muito longa (máx. 500 caracteres).";
 
   if (!Array.isArray(items) || items.length === 0) {
@@ -92,20 +124,35 @@ export async function createQuote(request, response) {
   }
 
   const productIds = request.body.items.map((item) => Number(item.productId));
+  const uniqueIds = [...new Set(productIds)];
   const existingProducts = await prisma.product.findMany({
-    where: { id: { in: productIds } }
+    where: { id: { in: uniqueIds }, active: true }
   });
 
-  if (existingProducts.length !== new Set(productIds).size) {
-    return response.status(400).json({ message: "Um ou mais produtos não existem." });
+  if (existingProducts.length !== uniqueIds.length) {
+    return response.status(400).json({ message: "Um ou mais produtos não existem ou estão inativos." });
   }
+
+  const deliveryMethod = allowedDeliveryMethods.includes(request.body.deliveryMethod)
+    ? request.body.deliveryMethod
+    : "ENTREGA";
+  const urgency = allowedUrgencies.includes(request.body.urgency)
+    ? request.body.urgency
+    : "NORMAL";
 
   const quote = await prisma.quoteRequest.create({
     data: {
       name: request.body.name.trim(),
       company: request.body.company.trim(),
+      cnpj: request.body.cnpj ? String(request.body.cnpj).trim() || null : null,
       phone: request.body.phone.trim(),
       email: request.body.email.trim(),
+      deliveryMethod,
+      deliveryAddress:
+        deliveryMethod === "ENTREGA" && request.body.deliveryAddress
+          ? String(request.body.deliveryAddress).trim() || null
+          : null,
+      urgency,
       notes: request.body.notes?.trim() || null,
       status: "NEW",
       items: {
