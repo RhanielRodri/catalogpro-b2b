@@ -19,7 +19,7 @@ function Footer({ onOpenQuote }) {
         <nav className="footerNavColumn" aria-label="Navegação do rodapé">
           <strong>Navegação</strong>
           <a href="#catalogo">{t.nav_catalog}</a>
-          <a href="#como-funciona">{t.nav_benefits}</a>
+          <a href="#beneficios">{t.nav_benefits}</a>
           <a href="#condicoes">{t.nav_conditions}</a>
           <button type="button" className="footerTextButton" onClick={onOpenQuote}>
             Abrir lista de cotação

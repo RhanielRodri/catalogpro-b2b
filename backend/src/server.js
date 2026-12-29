@@ -47,7 +47,7 @@ const allowedOrigins = [
 
 app.use(securityHeaders);
 app.use(cors({ origin: allowedOrigins, credentials: true }));
-app.use(express.json({ limit: "64kb" }));
+app.use(express.json({ limit: "256kb" }));
 app.use(cookieParser());
 app.use("/api", apiRateLimit);
 app.use("/api", createCsrfProtection(allowedOrigins));

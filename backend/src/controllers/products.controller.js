@@ -4,6 +4,8 @@ import { validateAdminSession } from "../lib/auth.js";
 const ALLOWED_AVAILABILITIES = ["Disponível para cotação", "Sob consulta"];
 const SHORT_CODE_REGEX = /^[A-Z0-9_-]{1,12}$/;
 const SAFE_RELATIVE_IMAGE_REGEX = /^\/products\/[a-zA-Z0-9._-]+$/;
+const SAFE_DATA_IMAGE_REGEX = /^data:image\/(webp|jpeg|png);base64,[A-Za-z0-9+/=]+$/;
+const MAX_DATA_IMAGE_LENGTH = 180000;
 
 function toSlug(value) {
   return String(value || "")
@@ -44,6 +46,14 @@ export function validateImageValue(rawImage) {
   }
 
   const trimmed = String(rawImage).trim();
+
+  if (trimmed.startsWith("data:image/")) {
+    if (trimmed.length > MAX_DATA_IMAGE_LENGTH || !SAFE_DATA_IMAGE_REGEX.test(trimmed)) {
+      return { valid: false, error: "Imagem enviada inválida ou acima do limite (máx. 135 KB em WebP, JPG ou PNG)." };
+    }
+    return { valid: true, value: trimmed };
+  }
+
   if (trimmed.length > 500) {
     return { valid: false, error: "URL da imagem muito longa (máx. 500 caracteres)." };
   }

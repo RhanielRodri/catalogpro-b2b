@@ -100,6 +100,7 @@ function PublicCatalogApp() {
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedCategory, setSelectedCategory] = useState("");
   const [selectedBrand, setSelectedBrand] = useState("");
+  const [visibleCount, setVisibleCount] = useState(8);
   const [selectedProduct, setSelectedProduct] = useState(null);
   const [quoteItems, setQuoteItems] = useState(() => readStoredQuoteItems());
   const [isQuoteOpen, setIsQuoteOpen] = useState(false);
@@ -197,6 +198,12 @@ function PublicCatalogApp() {
       return matchesSearch && matchesCategory && matchesBrand;
     });
   }, [catalogProducts, searchTerm, selectedCategory, selectedBrand]);
+
+  const hasActiveFilter = Boolean(searchTerm.trim() || selectedCategory || selectedBrand);
+  const displayedProducts = hasActiveFilter
+    ? filteredProducts
+    : filteredProducts.slice(0, visibleCount);
+  const hasMoreProducts = !hasActiveFilter && filteredProducts.length > visibleCount;
 
   const totalItems = useMemo(
     () => quoteItems.reduce((total, item) => total + item.quantity, 0),
@@ -298,6 +305,7 @@ function PublicCatalogApp() {
     setSearchTerm("");
     setSelectedCategory("");
     setSelectedBrand("");
+    setVisibleCount(8);
   }
 
   function openQuoteDrawer() {
@@ -356,56 +364,6 @@ function PublicCatalogApp() {
               <p>{t.benefit3_desc}</p>
             </div>
           </div>
-        </section>
-
-        <section className="howItWorks" id="como-funciona">
-          <div className="howItWorksHeader">
-            <p className="howItWorksTitle">{t.how_title}</p>
-            <p className="howItWorksSubtitle">{t.how_subtitle}</p>
-          </div>
-          <ol className="steps">
-            <li className="step">
-              <span className="stepIcon" aria-hidden="true">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">
-                  <circle cx="11" cy="11" r="7" />
-                  <path d="M16.5 16.5l4 4" />
-                </svg>
-              </span>
-              <strong>{t.step1_title}</strong>
-              <p>{t.step1_desc}</p>
-            </li>
-            <li className="step">
-              <span className="stepIcon" aria-hidden="true">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">
-                  <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z" />
-                  <path d="M3.27 6.96L12 12.01l8.73-5.05M12 22.08V12" />
-                </svg>
-              </span>
-              <strong>{t.step2_title}</strong>
-              <p>{t.step2_desc}</p>
-            </li>
-            <li className="step">
-              <span className="stepIcon" aria-hidden="true">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">
-                  <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2" />
-                  <rect x="8" y="2" width="8" height="4" rx="1" />
-                  <path d="M9 12h6M9 16h4" />
-                </svg>
-              </span>
-              <strong>{t.step3_title}</strong>
-              <p>{t.step3_desc}</p>
-            </li>
-            <li className="step">
-              <span className="stepIcon" aria-hidden="true">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">
-                  <line x1="22" y1="2" x2="11" y2="13" />
-                  <polygon points="22 2 15 22 11 13 2 9 22 2" />
-                </svg>
-              </span>
-              <strong>{t.step4_title}</strong>
-              <p>{t.step4_desc}</p>
-            </li>
-          </ol>
         </section>
 
         <section className="catalog" id="catalogo">
@@ -471,18 +429,43 @@ function PublicCatalogApp() {
             onClear={clearFilters}
           />
 
-          {filteredProducts.length > 0 ? (
-            <div className="productGrid">
-              {filteredProducts.map((product) => (
-                <ProductCard
-                  key={product.id}
-                  product={product}
-                  selectedQuantity={quoteQuantityById.get(product.id) || 0}
-                  onViewDetails={setSelectedProduct}
-                  onAddToQuote={addToQuote}
-                />
-              ))}
-            </div>
+          {displayedProducts.length > 0 ? (
+            <>
+              <div className="productGrid">
+                {displayedProducts.map((product) => (
+                  <ProductCard
+                    key={product.id}
+                    product={product}
+                    selectedQuantity={quoteQuantityById.get(product.id) || 0}
+                    onViewDetails={setSelectedProduct}
+                    onAddToQuote={addToQuote}
+                  />
+                ))}
+              </div>
+              {hasMoreProducts && (
+                <div className="catalogPagination">
+                  <p className="catalogPaginationMeta">
+                    Exibindo {displayedProducts.length} de {filteredProducts.length} produtos
+                  </p>
+                  <div className="catalogPaginationActions">
+                    <button
+                      type="button"
+                      className="primaryButton"
+                      onClick={() => setVisibleCount((current) => current + 8)}
+                    >
+                      Carregar mais produtos
+                    </button>
+                    <button
+                      type="button"
+                      className="ghostButton"
+                      onClick={() => setVisibleCount(filteredProducts.length)}
+                    >
+                      Ver todos ({filteredProducts.length})
+                    </button>
+                  </div>
+                </div>
+              )}
+            </>
           ) : (
             <EmptyState />
           )}

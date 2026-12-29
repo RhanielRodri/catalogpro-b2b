@@ -1,5 +1,6 @@
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import ProductVisual from "../components/ProductVisual";
+import { STUDIO_PHOTO_GALLERY, compressImageFileToDataUrl } from "../utils/productMedia";
 
 const emptyProductForm = {
   name: "",
@@ -20,7 +21,12 @@ const emptyProductForm = {
 function isEditableImageUrl(value) {
   if (typeof value !== "string") return false;
   const trimmed = value.trim();
-  return trimmed.startsWith("http://") || trimmed.startsWith("https://") || trimmed.startsWith("/");
+  return (
+    trimmed.startsWith("http://") ||
+    trimmed.startsWith("https://") ||
+    trimmed.startsWith("/") ||
+    trimmed.startsWith("data:image/")
+  );
 }
 
 function toFormState(product) {
@@ -58,6 +64,9 @@ function AdminProducts({
   const [formState, setFormState] = useState(emptyProductForm);
   const [formError, setFormError] = useState("");
   const [formSuccess, setFormSuccess] = useState("");
+  const [isGalleryOpen, setIsGalleryOpen] = useState(false);
+  const [isUploadingPhoto, setIsUploadingPhoto] = useState(false);
+  const fileInputRef = useRef(null);
 
   const categoriesList = useMemo(
     () => [...new Set(products.map((p) => p.category?.name).filter(Boolean))].sort(),
@@ -108,6 +117,24 @@ function AdminProducts({
       ...current,
       [name]: type === "checkbox" ? checked : value
     }));
+  }
+
+  async function handlePhotoUpload(event) {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file) return;
+
+    setFormError("");
+    setIsUploadingPhoto(true);
+    try {
+      const dataUrl = await compressImageFileToDataUrl(file);
+      setFormState((current) => ({ ...current, image: dataUrl }));
+      setIsGalleryOpen(false);
+    } catch (error) {
+      setFormError(error.message || "Não foi possível processar a foto.");
+    } finally {
+      setIsUploadingPhoto(false);
+    }
   }
 
   async function handleSubmit(event) {
@@ -387,23 +414,94 @@ function AdminProducts({
             </label>
           </div>
 
-          <div className="admin-formRow">
-            <label>
-              Disponibilidade
-              <select name="availability" value={formState.availability} onChange={handleChange}>
-                <option value="Disponível para cotação">Disponível para cotação</option>
-                <option value="Sob consulta">Sob consulta</option>
-              </select>
-            </label>
-            <label>
-              URL da imagem (opcional)
-              <input
-                name="image"
-                value={formState.image}
-                onChange={handleChange}
-                placeholder="https://... ou /products/..."
-              />
-            </label>
+          <label>
+            Disponibilidade
+            <select name="availability" value={formState.availability} onChange={handleChange}>
+              <option value="Disponível para cotação">Disponível para cotação</option>
+              <option value="Sob consulta">Sob consulta</option>
+            </select>
+          </label>
+
+          <div className="admin-photoField">
+            <span className="admin-photoFieldLabel">Foto do produto</span>
+            <div className="admin-photoRow">
+              <div className="admin-photoPreview">
+                <ProductVisual
+                  product={{
+                    name: formState.name,
+                    sku: formState.sku,
+                    category: { name: formState.categoryName },
+                    brand: { name: formState.brandName },
+                    image: formState.image
+                  }}
+                  variant="thumb"
+                />
+              </div>
+              <div className="admin-photoControls">
+                <div className="admin-photoButtons">
+                  <input
+                    ref={fileInputRef}
+                    type="file"
+                    accept="image/png,image/jpeg,image/webp"
+                    onChange={handlePhotoUpload}
+                    hidden
+                  />
+                  <button
+                    type="button"
+                    className="admin-secondaryButton"
+                    disabled={isUploadingPhoto}
+                    onClick={() => fileInputRef.current?.click()}
+                  >
+                    {isUploadingPhoto ? "Otimizando..." : "Enviar foto (PC/celular)"}
+                  </button>
+                  <button
+                    type="button"
+                    className="admin-secondaryButton"
+                    onClick={() => setIsGalleryOpen((current) => !current)}
+                  >
+                    {isGalleryOpen ? "Fechar galeria" : "Galeria pronta"}
+                  </button>
+                  {formState.image && (
+                    <button
+                      type="button"
+                      className="admin-secondaryButton"
+                      onClick={() => setFormState((current) => ({ ...current, image: "" }))}
+                    >
+                      Remover
+                    </button>
+                  )}
+                </div>
+                <input
+                  name="image"
+                  value={formState.image.startsWith("data:image/") ? "" : formState.image}
+                  onChange={handleChange}
+                  placeholder={
+                    formState.image.startsWith("data:image/")
+                      ? "Foto enviada e otimizada em WebP pronta para salvar"
+                      : "Ou cole URL HTTPS / /products/..."
+                  }
+                />
+              </div>
+            </div>
+
+            {isGalleryOpen && (
+              <div className="admin-photoGallery" role="group" aria-label="Galeria pronta de produtos">
+                {STUDIO_PHOTO_GALLERY.map((item) => (
+                  <button
+                    key={item.sku}
+                    type="button"
+                    className={`admin-photoGalleryItem ${formState.image === item.path ? "is-selected" : ""}`}
+                    onClick={() => {
+                      setFormState((current) => ({ ...current, image: item.path }));
+                      setIsGalleryOpen(false);
+                    }}
+                    title={item.sku}
+                  >
+                    <img src={item.path} alt={item.sku} loading="lazy" />
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
 
           <label>

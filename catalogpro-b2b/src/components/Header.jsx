@@ -13,7 +13,7 @@ function Header({ quoteCount, onOpenQuote }) {
 
       <nav className="nav" aria-label="Navegação principal">
         <a href="#catalogo">{t.nav_catalog}</a>
-        <a href="#como-funciona">{t.nav_benefits}</a>
+        <a href="#beneficios">{t.nav_benefits}</a>
         <a href="#condicoes">{t.nav_conditions}</a>
         <button
           className={`quoteButton ${quoteCount > 0 ? "quoteButton--hasItems" : ""}`}
